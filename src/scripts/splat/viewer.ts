@@ -406,13 +406,20 @@ export class SplatViewer {
 	/** Ease to a named view, or jump there when motion is reduced. */
 	goTo(target: Stop, duration: number) {
 		this.cancelFlight();
+		// A guided walk supplies its own interpolated pose for each frame.
+		if (!duration) {
+			Object.assign(this.stop, target);
+			this.fov = this.defaultFov();
+			this.redraw();
+			return;
+		}
 		const from = { ...this.stop };
 		const fov = this.fov;
 		const targetFov = this.defaultFov();
 		const turn = ((((target.yaw - from.yaw) % 360) + 540) % 360) - 180;
 		const begin = performance.now();
 		const step = (now: number) => {
-			const t = duration ? Math.min(1, (now - begin) / duration) : 1;
+			const t = Math.min(1, (now - begin) / duration);
 			const e = t * t * (3 - 2 * t);
 			this.stop.at = from.at + (target.at - from.at) * e;
 			this.stop.yaw = from.yaw + turn * e;

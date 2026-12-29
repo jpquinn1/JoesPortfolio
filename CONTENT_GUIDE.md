@@ -221,6 +221,10 @@ ground clearances in `viewer.ts` that are specific to this recording.
 The viewer starts with the smaller V1 splat and a photographic horizon.
 **360° background** switches both the sky and the horizon off and on without
 moving the camera. **Path** and **Map** control the two trail overlays separately.
+The movement pad, W/A/S/D controls and **Play tour** live in `src/scripts/splat/navigation.ts`.
+The tour follows the same 141 camera positions at 2.5× speed. Edit the angles in
+`tour` to change where it looks along the way.
+
 The training notes and totals are in `src/content/projects/summit-splat.mdx`. The three
 images in `SummitComparison.astro` show the same crop of one test view from
 the two models and the video. Replace them together to keep the views aligned.
