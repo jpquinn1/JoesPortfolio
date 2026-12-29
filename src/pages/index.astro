@@ -6,6 +6,7 @@ import plate from '../assets/work/field-hardware/plate-wired.jpg';
 import Companies from '../components/Companies.astro';
 import JoeName from '../components/JoeName.astro';
 import Sky from '../components/Sky.astro';
+import SummitPreview from '../components/SummitPreview.astro';
 import TeeShot from '../components/TeeShot.astro';
 import TournamentWeek from '../components/TournamentWeek.astro';
 import { SITE_TITLE, SOCIALS, STUDIO_URL } from '../consts';
@@ -118,16 +119,14 @@ const hike = pick('summit-splat');
 			</p>
 		</section>
 
-		<section class="section">
+		<section class="section" id="outside-of-work">
 			<div class="section-heading">
 				<h2>Outside of work</h2>
 				<a class="more" href="/life">Life &amp; photos <span aria-hidden="true">→</span></a>
 			</div>
 			<div class="picks">
 				<article class="pick">
-					<div class="shot">
-						<Image src={hike.image} alt={hike.imageAlt} widths={[480, 800, 1120]} sizes="(max-width: 46rem) 90vw, 32rem" />
-					</div>
+					<SummitPreview />
 					<div class="pick-copy">
 						<h3><a href={hike.href}>Walk the ridge in 3D <span aria-hidden="true">→</span></a></h3>
 						<p>I took a 360° camera on a hike near Phoenix. You can follow the same stretch of trail and look around as you go.</p>

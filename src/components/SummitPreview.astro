@@ -1,0 +1,106 @@
+---
+import cover from '../assets/work/summit-splat/tour-cover.webp';
+import clip from '../assets/work/summit-splat/tour-preview.mp4';
+---
+
+<div class="shot hike-preview">
+	<video
+		src={clip}
+		poster={cover.src}
+		width={cover.width}
+		height={cover.height}
+		aria-label="A 3D walk along the orange trail toward a rocky ridge above Phoenix"
+		muted
+		loop
+		playsinline
+		preload="none"></video>
+	<button type="button" hidden aria-label="Play hike preview">
+		<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+			<path class="play" d="M3 1.5 14 8 3 14.5Z"/>
+			<path class="pause" d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z"/>
+		</svg>
+	</button>
+</div>
+
+<script>
+	const preview = document.querySelector('.hike-preview')!;
+	const video = preview.querySelector('video')!;
+	const button = preview.querySelector('button')!;
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+	const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+
+	let visible = false;
+	let enabled = !reduced.matches && !connection?.saveData;
+	video.muted = true;
+
+	function playback() {
+		if (!visible || !enabled || document.hidden) {
+			video.pause();
+			return;
+		}
+		// Low Power Mode can require an explicit tap even for silent clips.
+		video.play().catch(updateButton);
+	}
+
+	function updateButton() {
+		button.toggleAttribute('data-playing', !video.paused);
+		button.title = video.paused ? 'Play hike preview' : 'Pause hike preview';
+		button.setAttribute('aria-label', button.title);
+	}
+
+	video.addEventListener('play', updateButton);
+	video.addEventListener('pause', updateButton);
+	video.addEventListener('error', () => { button.hidden = true; });
+	button.addEventListener('click', () => {
+		enabled = video.paused;
+		playback();
+	});
+	reduced.addEventListener('change', () => {
+		enabled = !reduced.matches && !connection?.saveData;
+		playback();
+	});
+	document.addEventListener('visibilitychange', playback);
+	new IntersectionObserver(([entry]) => {
+		visible = entry.isIntersecting;
+		playback();
+	}).observe(video);
+	updateButton();
+	button.hidden = false;
+</script>
+
+<style>
+	.hike-preview { position: relative; }
+	video {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		pointer-events: none;
+	}
+	/* Keep the rest of the preview clickable through the project link. */
+	button:not([hidden]) {
+		position: absolute;
+		bottom: 0.25rem;
+		right: 0.25rem;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		background: transparent;
+		padding: 0;
+		border: 0;
+		cursor: pointer;
+	}
+	svg {
+		width: 2rem;
+		height: 2rem;
+		padding: 0.4375rem;
+		color: white;
+		border: 1px solid #ffffff63;
+		background: rgb(18 29 40 / 85%);
+	}
+	button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+	button:hover svg { background: #16222d; }
+	button[data-playing] .play,
+	button:not([data-playing]) .pause { display: none; }
+</style>

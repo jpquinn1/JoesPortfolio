@@ -59,21 +59,13 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 					</g>
 				</svg>
 			</div>
-			<div class="tools">
-				<button class="pad-toggle" type="button" aria-label="Movement pad" aria-pressed="true" title="Hide movement pad">
-					<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
-						<path d="M8 6h8c3 0 4.2 2.6 4.7 5.3l1 5.2c.5 3-2.5 3.8-4.1 2L15.4 16H8.6l-2.2 2.5c-1.6 1.8-4.6 1-4.1-2l1-5.2C3.8 8.6 5 6 8 6Z"/>
-						<path d="M5.5 11H11M8.25 8.25V14M14 12h1.8M16.8 10h1.8"/>
-					</svg>
-				</button>
-				<button class="full" type="button" aria-label="Full screen" title="Full screen">
-					<svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true">
-						<path class="expand" d="M8 2H2V8 M12 2H18V8 M18 12V18H12 M8 18H2V12" />
-						<path class="contract" d="M2 7H7V2 M18 7H13V2 M13 18V13H18 M7 18V13H2" />
-					</svg>
-				</button>
-			</div>
-			<div class="pad" role="group" aria-label="Walk and turn">
+			<button class="full" type="button" aria-label="Full screen" title="Full screen">
+				<svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true">
+					<path class="expand" d="M8 2H2V8 M12 2H18V8 M18 12V18H12 M8 18H2V12" />
+					<path class="contract" d="M2 7H7V2 M18 7H13V2 M13 18V13H18 M7 18V13H2" />
+				</svg>
+			</button>
+			<div class="pad" id="movement-pad" role="group" aria-label="Walk and turn" hidden>
 				{directions.map(([dir, label, key]) => (
 					<button data-direction={dir} type="button" aria-label={label} aria-keyshortcuts={key} title={`${label} (${key})`}>
 						<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -107,6 +99,12 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 				</button>
 				<input type="range" aria-label="Walk along the trail" min="0" max={last} step="0.5" value={opening.at} />
 				<span class="elapsed"></span>
+				<button class="pad-toggle" type="button" aria-label="Movement pad" aria-controls="movement-pad" aria-pressed="false" title="Show movement pad">
+					<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+						<path d="M8 6h8c3 0 4.2 2.6 4.7 5.3l1 5.2c.5 3-2.5 3.8-4.1 2L15.4 16H8.6l-2.2 2.5c-1.6 1.8-4.6 1-4.1-2l1-5.2C3.8 8.6 5 6 8 6Z"/>
+						<path d="M5.5 11H11M8.25 8.25V14M14 12h1.8M16.8 10h1.8"/>
+					</svg>
+				</button>
 			</div>
 			<div class="places" role="group" aria-label="Places to stand">
 				{views.map((view) => <button type="button" data-view={JSON.stringify(view)}>{view.name}</button>)}
@@ -115,8 +113,9 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 	</div>
 	<dialog class="expanded" aria-label="Full screen summit trail"></dialog>
 	<p class="hint" hidden>
-		Hold the arrows to walk and turn. Drag to look around. <span class="touch-hint">Pinch to zoom.</span>
-		<span class="key-hint">W/A/S/D also work. Use + and − to zoom.</span>
+		Drag to look around. Walk with the slider or gamepad.
+		<span class="touch-hint">Pinch to zoom.</span>
+		<span class="key-hint">W/A/S/D move and turn. Use + and − to zoom.</span>
 	</p>
 	<noscript><p class="small quiet">The 3D view needs JavaScript. The picture above is one view from it.</p></noscript>
 </summit-splat>
@@ -373,8 +372,7 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		font: 500 0.8125rem/1.4 var(--sans);
 	}
 	.summit [hidden],
-	.summit:not([data-ready]) .tools,
-	.summit:not([data-ready]) .pad,
+	.summit:not([data-ready]) .full,
 	[data-hide-path] .trail,
 	.summit:not([data-ready]) .marker,
 	.summit:not([data-expanded]) .contract,
@@ -424,7 +422,7 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		stroke-linejoin: round;
 	}
 	.map,
-	.tools,
+	.full,
 	.status {
 		position: absolute;
 		background: rgb(18 29 40 / 85%);
@@ -458,27 +456,15 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		border-radius: 0;
 		min-height: 2.75rem;
 	}
-	.tools {
+	.full {
 		top: var(--inset);
 		right: var(--inset);
-		display: flex;
-	}
-	.tools button {
-		padding: 0;
-		border: 0;
-		background: transparent;
 		min-width: 2.75rem;
 		display: grid;
 		place-items: center;
 	}
-	.tools button + button {
-		border-left: 1px solid #ffffff4d;
-	}
-	.tools button:hover {
+	.full:hover {
 		background: #16222d;
-	}
-	.pad-toggle[aria-pressed="true"] {
-		color: var(--trail);
 	}
 	.pad {
 		position: absolute;
@@ -627,7 +613,7 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		outline-offset: 3px;
 	}
 	.walk {
-		padding-inline: var(--inset);
+		padding-left: var(--inset);
 		gap: 0.875rem;
 		min-width: 0;
 	}
@@ -659,6 +645,21 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		color: #d9e1e9;
 		min-width: 5em;
 		text-align: right;
+	}
+	.pad-toggle {
+		display: grid;
+		place-items: center;
+		align-self: stretch;
+		min-width: 2.875rem;
+		padding: 0;
+		border: 0;
+		border-left: var(--rule);
+		background: transparent;
+	}
+	.pad-toggle:hover { background: #314355; }
+	.pad-toggle[aria-pressed="true"] {
+		color: var(--trail);
+		background: #374d60;
 	}
 	.places {
 		grid-column: 1 / -1;
@@ -758,10 +759,15 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 			height: clamp(12rem, 68svh, 100svh - 7.5rem);
 			aspect-ratio: auto;
 		}
-		.layers { gap: 0.625rem; }
 		.layers label { min-height: 2.75rem; }
-		.walk { gap: 0.5rem; }
 		.places button { padding: 0.25rem; }
+	}
+	@media (max-width: 46rem) and (orientation: landscape) {
+		.layers { gap: 0.625rem; }
+		.walk { gap: 0.5rem; }
+	}
+	@media (min-width: 34.01rem) and (max-width: 41rem) and (orientation: landscape) {
+		.elapsed { display: none; }
 	}
 	@media (max-height: 22rem) and (orientation: landscape) {
 		.map { width: 6.5rem; }

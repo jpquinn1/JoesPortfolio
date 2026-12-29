@@ -210,6 +210,12 @@ even when no page links to them.
 
 ## 8. The 3D hike
 
+The home page uses `SummitPreview.astro` to show an eight-second silent loop.
+In `src/assets/work/summit-splat/`, `tour-preview.mp4` follows the trail from
+the high point toward the ridge and back. `tour-cover.webp` is its first frame.
+Keep both at the card’s 1.95:1 aspect ratio. The preview pauses offscreen and
+waits for a tap when reduced motion or data saving is enabled.
+
 The scene is a Gaussian splat in two files, `src/assets/splat/summit-0.bin` and
 `summit-1.bin`, with a picture of the distant mountains and one of the sky.
 The preview and trail map appear right away. The model downloads when someone
@@ -221,7 +227,8 @@ ground clearances in `viewer.ts` that are specific to this recording.
 The viewer starts with the smaller V1 splat and a photographic horizon.
 **360° background** switches both the sky and the horizon off and on without
 moving the camera. **Path** and **Map** control the two trail overlays separately.
-The movement pad, W/A/S/D controls and **Play tour** live in `src/scripts/splat/navigation.ts`.
+The gamepad button below the scene shows the movement pad, which starts hidden.
+The pad, W/A/S/D controls and **Play tour** live in `src/scripts/splat/navigation.ts`.
 The tour follows the same 141 camera positions at 2.5× speed. Edit the angles in
 `tour` to change where it looks along the way.
 
