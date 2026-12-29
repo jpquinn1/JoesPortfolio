@@ -2,11 +2,13 @@
 import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import coast from '../assets/personal/seattle-2025/day6_OSUvsWU-036.jpeg';
-import AgentChart from '../components/AgentChart.astro';
+import plate from '../assets/work/field-hardware/plate-wired.jpg';
 import Companies from '../components/Companies.astro';
+import JoeName from '../components/JoeName.astro';
 import Sky from '../components/Sky.astro';
 import TeeShot from '../components/TeeShot.astro';
-import { SOCIALS, STUDIO_URL } from '../consts';
+import TournamentWeek from '../components/TournamentWeek.astro';
+import { SITE_TITLE, SOCIALS, STUDIO_URL } from '../consts';
 import Layout from '../layouts/Layout.astro';
 
 const projects = await getCollection('projects');
@@ -18,14 +20,31 @@ const pick = (id: string) => {
 
 const selected = [
 	{
+		...pick('radar-relay-iot'),
+		image: plate,
+		imageAlt: 'The relay and two power supplies wired up on my bench prototype.',
+		stack: 'C++ · ESP32 · Azure IoT',
+		framed: false,
+		description: 'My controller can restart a radar remotely. If it loses power, the radar stays on. Shrinking two buffers raised minimum free memory from 19.5 to 41.5 KB, enough to finish a signed update on the bench.',
+	},
+	{
 		...pick('ar-tracing-studio'),
 		stack: 'Swift · ARKit · Metal',
 		framed: false,
-		description: 'I built an iPhone app to trace golf shots over live video. When I corrected the camera angle by 1.46° on replay, the median gap between the line and the ball dropped from 68 pixels to 4.',
+		description: 'I built an iPhone app that traces a golf ball over live video. For the shot above, correcting the camera angle by 1.46° on replay cut the median gap between the trace and the ball from 68 pixels to 4.',
 	},
-	{ ...pick('radar-relay-iot'), stack: 'C++ · ESP32 · Azure IoT', framed: true },
-	{ ...pick('field-monitor'), stack: 'Python · React · PostgreSQL', framed: true },
-	{ ...pick('starlink-cart-mount'), stack: 'Fusion 360 · 3D printing', framed: false },
+	{
+		...pick('range-support-tool'),
+		stack: 'Python · React · TypeScript',
+		framed: true,
+		description: 'Opening a driving range in our desktop app meant waiting for about 50 map images to download. I reused the map already in memory and cut the wait from 9.79 seconds to 0.88.',
+	},
+	{
+		...pick('radar-bench-diagnostics'),
+		stack: 'Python · Streamlit · Plotly',
+		framed: true,
+		description: 'A radar fault kept showing up on the course. After dozens of clean restarts in the shop, I tried moving the clock forward. Three seconds later, the status light went out.',
+	},
 ];
 const hike = pick('summit-splat');
 ---
@@ -34,10 +53,10 @@ const hike = pick('summit-splat');
 	<div class="hero">
 		<Sky />
 		<header class="intro wrap">
-			<h1>Hi, I’m Joe Quinn<span>.</span></h1>
+			<h1 aria-label={SITE_TITLE}><JoeName hero /></h1>
 			<p>
-				I started out on the PGA TOUR’s ShotLink crew. Now I’m an operations engineer at Trackman in Phoenix,
-				building firmware and apps for golf radar.
+				I build firmware and apps for golf radar at Trackman in Phoenix. I started on the PGA TOUR’s ShotLink crew.
+				I still like tracing a problem from a dashboard back to a loose cable.
 			</p>
 			<div class="actions">
 				<a class="button" href="#projects">See my work <span aria-hidden="true">↓</span></a>
@@ -76,6 +95,8 @@ const hike = pick('summit-splat');
 			</div>
 		</section>
 
+		<TournamentWeek />
+
 		<section class="section">
 			<div class="section-heading">
 				<h2>Where I’ve worked</h2>
@@ -86,17 +107,15 @@ const hike = pick('summit-splat');
 
 		<section class="section">
 			<div class="section-heading">
-				<h2>How I work with AI</h2>
-				<a class="more" href="/ai-coding">My process <span aria-hidden="true">→</span></a>
+				<h2>How I test AI-generated code</h2>
+				<a class="more" href="/ai-coding">How I work with AI <span aria-hidden="true">→</span></a>
 			</div>
 			<p class="text">
-				I use AI agents to write most of my code. For the <a href="/projects/range-support-tool">Range Support Tool</a>
-				rebuild, I split the work into 52 tasks and ran up to 14 agents at once. I saved the code that could change a
-				real driving range’s settings for last and went through those changes one at a time.
+				Every automated check passed. Then I opened the first packaged build of
+				<a href="/projects/range-support-tool">Range Support Tool</a> and couldn’t open a file.
+				The desktop window blocked a script that ran fine in my tests. I added a test that loads the scripts
+				under the same security rules as the app.
 			</p>
-			<AgentChart>
-				Each bar is one piece of the rebuild, from December 10 to 13, 2026.
-			</AgentChart>
 		</section>
 
 		<section class="section">
@@ -166,18 +185,15 @@ const hike = pick('summit-splat');
 		padding-top: clamp(3rem, 4.3vw, 4.5rem);
 	}
 	.intro h1 {
-		font-size: clamp(2.65rem, 5.1vw, 4.6rem);
+		font-size: clamp(3.65rem, 5.8vw, 5.25rem);
 		letter-spacing: -0.042em;
 		line-height: 1.04;
-	}
-	.intro h1 span {
-		color: #ed651e;
 	}
 	.intro p {
 		margin: 1.25rem 0 1.6rem;
 		font-size: clamp(1.18rem, 1.55vw, 1.375rem);
 		line-height: 1.48;
-		max-width: min(39rem, 61%);
+		max-width: min(42rem, 62%);
 	}
 	.actions {
 		gap: 0.75rem;
@@ -187,6 +203,9 @@ const hike = pick('summit-splat');
 	}
 	#projects {
 		margin-top: 3.75rem;
+	}
+	#projects .pick:first-child img {
+		object-position: center 84%;
 	}
 	.contact h2 {
 		margin-bottom: 0.8rem;
@@ -202,7 +221,7 @@ const hike = pick('summit-splat');
 	}
 	@media (max-width: 36rem) {
 		.intro { padding-top: 2.5rem; }
-		.intro h1 { font-size: clamp(2.1rem, 10.2vw, 3.25rem); }
+		.intro h1 { font-size: clamp(2.75rem, 13.2vw, 3.65rem); }
 		.intro p { font-size: 1.125rem; margin: 1rem 0 1.35rem; }
 		#projects { margin-top: 2.5rem; }
 	}

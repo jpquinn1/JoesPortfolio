@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { aliasesFor, topicFor } from '../data/project-topics';
 import Sprite from './Sprite.astro';
 
 interface Props {
@@ -14,7 +15,7 @@ const { projects, level: Heading = 'h3' } = Astro.props;
 <ul class="projects">
 	{
 		projects.map(({ id, data }) => (
-			<li>
+			<li data-topic={topicFor(id)} data-aliases={`${data.category} ${aliasesFor(id)}`}>
 				<a href={`/projects/${id}`}>
 					<span class="who">
 						<Sprite name={data.sprite} />

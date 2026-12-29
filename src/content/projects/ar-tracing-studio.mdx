@@ -14,21 +14,17 @@ order: 1
 updated: 2026-12-18
 ---
 
+import ShotComparison from '../../components/ShotComparison.astro';
 import live from '../../assets/work/ar-tracing-studio/shot-7-live.mp4';
 import livePoster from '../../assets/work/ar-tracing-studio/shot-7-live.jpg';
 import traced from '../../assets/work/ar-tracing-studio/shot-7-traced.mp4';
 import tracedPoster from '../../assets/work/ar-tracing-studio/shot-7-traced.jpg';
 
-I wanted to see if I could film a shot from behind the tee, move around with my phone and still get the line to follow the ball. The radar already knew where the ball was. I had to figure out where my camera was pointing.
+The radar knew where the ball was. I had to figure out where my camera was pointing.
 
-<div class="phones">
-	<Clip max={19} src={live} poster={livePoster} label="Screen recording of the app. A golfer hits a tee shot over a lake and a red line follows the ball up and down to the far side.">
-		I filmed shot 7 from six and a half meters away. The red line is what I saw on my phone as the radar tracked the ball.
-	</Clip>
-	<Clip max={19} src={traced} poster={tracedPoster} label="The same tee shot with an orange line that follows the ball to the green, and a panel showing ball speed 124.6 mph, launch angle 15.0 degrees, spin 7,021 rpm, height 104 feet and carry 147.8 yards">
-		I corrected the camera direction afterward and used a separate program on my Mac to draw the orange line on the same video.
-	</Clip>
-</div>
+I filmed shot 7 from six and a half meters away and lined up the phone by eye. I was off by **1.46°**. Over 135 meters, that could put the line more than three meters to the side. When I corrected the angle on replay, the median gap between the line and the ball dropped from 68 pixels to 4.
+
+<ShotComparison />
 
 ## How it works
 
@@ -38,6 +34,15 @@ I wanted to see if I could film a shot from behind the tee, move around with my 
 4. The app lines up the start of the flight with the ball I marked and draws the trace over the video.
 
 I save a clean 4K recording and the data behind the trace so I can replay the shot and check my work.
+
+<div class="phones">
+	<Clip max={19} src={live} poster={livePoster} label="Screen recording of the app. A golfer hits a tee shot over a lake and a red line follows the ball up and down to the far side.">
+		Shot 7 as I saw it on my phone. The red line came from the radar tracking the ball in flight.
+	</Clip>
+	<Clip max={19} src={traced} poster={tracedPoster} label="The same tee shot with an orange line that follows the ball to the green, and a panel showing ball speed 124.6 mph, launch angle 15.0 degrees, spin 7,021 rpm, height 104 feet and carry 147.8 yards">
+		I corrected the camera direction afterward and used a separate program on my Mac to draw the orange line on the same video.
+	</Clip>
+</div>
 
 ## What the first test showed
 
@@ -58,7 +63,7 @@ I came back with two shots that had both video and radar data. I went through ea
 	</table>
 </div>
 
-The phone tracked my movement well. I was off by just 1.46° when I lined up shot 7 by eye. Over 135 meters, that angle could put the line more than three meters to the side. Correcting it brought the median gap down from 68 pixels to 4.
+The phone tracked my movement well on both shots. Getting the initial direction right by eye was the hard part.
 
 ## Letting the first second of flight set the direction
 

@@ -1,5 +1,6 @@
 ---
 import { SITE_TITLE, SOCIALS } from '../consts';
+import JoeName from './JoeName.astro';
 import Sprite from './Sprite.astro';
 
 const links = [
@@ -15,9 +16,9 @@ const current = (href: string) => (path === href ? 'page' : path.startsWith(`${h
 
 <header class="masthead">
 	<div class="wrap">
-		<a class="home" href="/" aria-current={path === '/' ? 'page' : undefined}>
+		<a class="home" href="/" aria-label={SITE_TITLE} aria-current={path === '/' ? 'page' : undefined}>
 			<Sprite name="joe" class="blinks" scale={2} />
-			{SITE_TITLE}
+			<JoeName />
 		</a>
 		<nav aria-label="Main">
 			<ul>

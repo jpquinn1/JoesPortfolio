@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import ProjectList from '../../components/ProjectList.astro';
 import { STUDIO_URL } from '../../consts';
+import { TOPICS } from '../../data/project-topics';
 import Layout from '../../layouts/Layout.astro';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -13,13 +14,9 @@ const own = projects.filter(({ data }) => data.category === 'personal');
 	<header class="opening">
 		<h1>My work</h1>
 		<p class="text">
-			I’ve spent a lot of time on both sides of a support call. These are the tools I’ve built for the people in the
-			studio and the crew out on the course, plus a few projects I started at home.
+			I build tools for golf broadcasts and driving ranges, from the firmware that restarts a radar
+			to the iPhone app we use to set up each tee.
 		</p>
-		<nav class="jump" aria-label="Project groups">
-			<a href="#work">Trackman &amp; PGA TOUR ({work.length})</a>
-			<a href="#personal">Personal projects ({own.length})</a>
-		</nav>
 	</header>
 
 	<div class="search small" hidden>
@@ -27,20 +24,27 @@ const own = projects.filter(({ data }) => data.category === 'personal');
 			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
 				<circle cx="8" cy="8" r="6" /><path d="m12.5 12.5 5.5 5.5" />
 			</svg>
-			<input type="search" placeholder="Search projects or tools" aria-label="Search projects and technologies" />
+			<input type="search" placeholder="Search projects and skills" aria-label="Search projects and skills" autocomplete="off" />
 		</label>
-		<span class="quiet examples">Try</span>
-		{['C++', 'Swift', 'Python', 'React', '3D'].map((term) => <button type="button">{term}</button>)}
-		<button type="button" class="reset" hidden>Clear</button>
+		<div class="topics" role="group" aria-label="Filter by topic">
+			{Object.entries({ all: 'All projects', ...TOPICS }).map(([id, label]) => (
+				<button type="button" data-topic={id} aria-pressed={id === 'all'}>{label} <span></span></button>
+			))}
+		</div>
 	</div>
-	<p role="status" class="small matches"></p>
+	<div class="summary small">
+		<span role="status">{projects.length} projects</span>
+		<button type="button" id="clear" hidden>Clear filters</button>
+		<a href="#personal" hidden={!own.length}>Personal projects (<span>{own.length}</span>) ↓</a>
+	</div>
+	<p id="empty" class="quiet" hidden>Try another topic or a shorter search.</p>
 
 	<section id="work">
 		<h2>Trackman &amp; PGA TOUR</h2>
 		<ProjectList projects={work} />
 	</section>
 
-	<section id="personal">
+	<section id="personal" tabindex="-1">
 		<h2>Personal projects</h2>
 		<ProjectList projects={own} />
 	</section>
@@ -53,96 +57,198 @@ const own = projects.filter(({ data }) => data.category === 'personal');
 <script>
 	const search = document.querySelector<HTMLElement>('.search')!;
 	const input = search.querySelector('input')!;
-	const clear = search.querySelector<HTMLButtonElement>('.reset')!;
-	const matches = document.querySelector<HTMLElement>('.matches')!;
-	const groups = [...document.querySelectorAll<HTMLElement>('main section')];
-	const filter = () => {
-		const query = input.value.trim().toLowerCase();
-		let count = 0;
-		for (const group of groups) {
-			const rows = [...group.querySelectorAll('li')];
-			for (const row of rows) {
-				row.hidden = !row.textContent.toLowerCase().includes(query);
-				if (!row.hidden) count++;
-			}
-			group.hidden = rows.every((row) => row.hidden);
-		}
-		clear.hidden = !query;
-		matches.textContent = !query ? '' : count === 0
-			? 'No projects found. Try a different tool or a shorter search.'
-			: `${count} ${count === 1 ? 'project' : 'projects'} found`;
-	};
+	const topics = [...search.querySelectorAll<HTMLButtonElement>('.topics button')];
+	const clear = document.querySelector<HTMLButtonElement>('#clear')!;
+	const matches = document.querySelector<HTMLElement>('.summary [role=status]')!;
+	const jump = document.querySelector<HTMLAnchorElement>('.summary a')!;
+	const empty = document.querySelector<HTMLElement>('#empty')!;
+	const work = document.querySelector<HTMLElement>('#work')!;
+	const personal = document.querySelector<HTMLElement>('#personal')!;
 
+	function words(text: string): string[] {
+		return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+			.replace(/\.js\b/g, 'js').match(/[a-z0-9+#]+/g) ?? [];
+	}
+
+	const rows = [...document.querySelectorAll<HTMLLIElement>('.projects li')].map((row) => {
+		const fields = [...row.querySelectorAll('.what > *, .state')].map((field) => field.textContent);
+		return { row, topic: row.dataset.topic!, index: words([...fields, row.dataset.aliases].join(' ')) };
+	});
+
+	let active = 'all';
+
+	function filter() {
+		const query = words(input.value);
+		const counts: Record<string, number> = { all: 0 };
+		for (const { row, topic, index } of rows) {
+			// Match short names exactly so “AR” doesn't find every mention of radar.
+			const found = query.every((term) =>
+				index.some((word) => term.length <= 2 || term.includes('+') ? word === term : word.startsWith(term))
+			);
+			row.hidden = !found || (active !== 'all' && active !== topic);
+			if (found) {
+				counts.all++;
+				counts[topic] = (counts[topic] ?? 0) + 1;
+			}
+		}
+		for (const button of topics) {
+			const id = button.dataset.topic!;
+			button.setAttribute('aria-pressed', String(active === id));
+			button.querySelector('span')!.textContent = String(counts[id] ?? 0);
+		}
+		const total = counts[active] ?? 0;
+		const own = personal.querySelectorAll('li:not([hidden])').length;
+		work.hidden = total === own;
+		personal.hidden = !own;
+		jump.hidden = work.hidden || personal.hidden;
+		jump.querySelector('span')!.textContent = String(own);
+		empty.hidden = total > 0;
+		clear.hidden = !input.value && active === 'all';
+		matches.textContent = total === 0 ? 'No projects found' : total === 1 ? '1 project' : `${total} projects`;
+	}
+
+	function restore() {
+		const params = new URLSearchParams(location.search);
+		active = topics.find((button) => button.dataset.topic === params.get('topic'))?.dataset.topic ?? 'all';
+		input.value = params.get('q') ?? '';
+		filter();
+	}
+
+	function update(topic: string, push = false) {
+		active = topic;
+		filter();
+		const url = new URL(location.href);
+		url.hash = '';
+		if (active === 'all') url.searchParams.delete('topic');
+		else url.searchParams.set('topic', active);
+		if (input.value.trim()) url.searchParams.set('q', input.value);
+		else url.searchParams.delete('q');
+		if (url.href === location.href) return;
+		if (push) history.pushState(null, '', url);
+		else history.replaceState(null, '', url);
+	}
+
+	input.addEventListener('input', () => update(active));
+	for (const button of topics) {
+		button.addEventListener('click', () => update(button.dataset.topic!, true));
+	}
+	clear.addEventListener('click', () => {
+		input.value = '';
+		update('all', true);
+		input.focus({ preventScroll: true });
+	});
+	window.addEventListener('popstate', restore);
+	window.addEventListener('pageshow', restore);
+	restore();
 	search.hidden = false;
-	input.addEventListener('input', filter);
-	for (const button of search.querySelectorAll('button')) {
-		button.addEventListener('click', () => {
-			input.value = button === clear ? '' : button.textContent;
-			filter();
-			if (button === clear) input.focus({ preventScroll: true });
-		});
-	}
-	for (const link of document.querySelectorAll('.jump a')) {
-		link.addEventListener('click', () => {
-			input.value = '';
-			filter();
-		});
-	}
-	window.addEventListener('pageshow', filter);
 </script>
 
 <style>
-	section { margin-top: 2.5rem; }
+	section { margin-top: 2rem; }
 	section h2 { font-size: 1.45rem; margin-bottom: 1.1rem; }
-	.search:not([hidden]) {
+	.opening { padding-top: clamp(1.8rem, 4vw, 3.4rem); }
+	.search:not([hidden]), .topics, .summary {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		font-size: 0.9rem;
+	}
+	.search {
+		gap: 0.9rem 1.1rem;
+		margin-top: 1.8rem;
+	}
+	.search label, .topics button {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		flex-wrap: wrap;
-		margin-top: 2.25rem;
-	}
-	.search label {
-		display: flex;
-		align-items: center;
-		gap: 0.65rem;
-		flex: 1 0 min(100%, 20rem);
-		color: var(--quiet);
-		padding-inline: 0.9rem;
+		min-height: 2.85rem;
 		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 	}
+	.search label {
+		flex: 1 0 14rem;
+		color: var(--quiet);
+		padding-inline: 0.8rem;
+	}
 	.search label:focus-within {
 		outline: 2px solid var(--green);
+		outline-offset: 3px;
 	}
 	.search input {
 		width: 100%;
 		min-width: 0;
-		height: 3rem;
 		font-size: 1rem;
 		color: var(--ink);
 		outline: none;
 		border: none;
 		background: transparent;
+		padding-block: 0.55rem;
 	}
 	.search input::placeholder { color: var(--quiet); }
-	.examples { margin-inline: 0.75rem 0.15rem; }
+	.topics { gap: 0.45rem; }
 	button {
-		background: var(--wash);
-		border: 1px solid transparent;
 		color: var(--green);
-		font-size: 0.875rem;
 		font-weight: 600;
-		border-radius: var(--radius);
-		padding: 0.5rem 0.8rem;
 		cursor: pointer;
 	}
-	button:hover { border-color: currentColor; }
-	.reset { background: none; text-decoration: underline; }
-	.matches:not(:empty) { margin-top: 1rem; }
-	@media (max-width: 48rem) {
-		.examples { display: none; }
+	.topics button {
+		justify-content: space-between;
+		padding: 0.55rem 0.7rem;
+		text-align: left;
+	}
+	.topics button span {
+		font-size: 0.82rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		color: var(--quiet);
+	}
+	.topics button[aria-pressed=false]:hover { background: var(--wash); border-color: var(--green); }
+	.topics [aria-pressed=true] {
+		background: var(--green);
+		border-color: var(--green);
+		color: var(--surface);
+	}
+	.topics [aria-pressed=true] span { color: inherit; }
+	.summary {
+		color: var(--quiet);
+		margin-top: 0.95rem;
+		gap: 0.5rem 1rem;
+		min-height: 2rem;
+		font-weight: 500;
+	}
+	.summary button {
+		border: none;
+		background: none;
+		padding: 0.35rem 0;
+		text-decoration: underline;
+		text-underline-offset: 0.16em;
+	}
+	.summary a {
+		margin-left: auto;
+		padding-block: 0.35rem;
+		font-weight: 600;
+	}
+	#empty { padding: 2rem 0; }
+	@media (max-width: 72rem) {
 		.search label { flex-basis: 100%; }
-		button { padding-inline: 0.6rem; }
+	}
+	@media (max-width: 54rem) {
+		.topics {
+			width: 100%;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.topics button {
+			gap: 0.35rem;
+			padding: 0.4rem 0.6rem;
+			font-size: 0.875rem;
+			line-height: 1.2;
+		}
+		.topics button:first-child { grid-column: 1 / -1; min-height: 2.35rem; }
+		.search { gap: 0.6rem; margin-top: 1.2rem; }
+		.summary { font-size: 0.84rem; margin-top: 0.5rem; }
+		section { margin-top: 1.3rem; }
+		.opening p { line-height: 1.45; }
 	}
 </style>

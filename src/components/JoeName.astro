@@ -1,0 +1,91 @@
+---
+import { SITE_TITLE } from '../consts';
+
+interface Props {
+	hero?: boolean;
+}
+
+const { hero = false } = Astro.props;
+const parts = SITE_TITLE.split(/(i)/);
+---
+
+<span class:list={['name', { hero }]}>{parts.map(part =>
+	part === 'i' ? <span class="letter"><span class="stem">i</span></span> : part
+)}</span>
+
+<style>
+	.name {
+		display: inline-block;
+		white-space: nowrap;
+	}
+	/* Keep the actual “i” in the text. Its dot doubles as a tiny golf ball. */
+	.letter {
+		display: inline-block;
+		position: relative;
+		line-height: 1;
+	}
+	.stem {
+		display: inline-block;
+		clip-path: inset(30% 0 0);
+	}
+	.letter::before, .letter::after {
+		content: '';
+		position: absolute;
+		pointer-events: none;
+		left: 50%;
+		top: 0.19em;
+		translate: -50% -50%;
+	}
+	.letter::before {
+		width: 0.155em;
+		height: 0.155em;
+		border-radius: 28%;
+		background: #e85a16;
+	}
+	.letter::after {
+		width: 0.055em;
+		height: 0.055em;
+		opacity: 0;
+		box-shadow: -0.17em -0.14em #ff912c, 0 -0.25em #f26726, 0.18em -0.13em #ff912c;
+	}
+	@media (prefers-color-scheme: dark) {
+		.letter::before { background: #ffab5e; }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		/* Travel at a steady speed across the name, bouncing off the Q on the way. */
+		.hero .letter::before { animation: across 1.3s 0.18s backwards, arrival 1.3s 0.18s backwards; }
+		.hero .letter::after { animation: sparks 0.38s 1.26s; }
+		.hero:hover .letter::before {
+			animation: across 1.3s 0.18s backwards, arrival 1.3s 0.18s backwards, bounce 0.82s;
+		}
+		.hero:hover .letter::after { animation: sparks 0.35s 0.53s, sparks 0.38s 1.26s; }
+		:global(.home:is(:hover, :focus-visible)) .letter::before { animation: bounce 0.82s; }
+		:global(.home:is(:hover, :focus-visible)) .letter::after { animation: sparks 0.35s 0.53s; }
+	}
+	@keyframes across {
+		0% { translate: calc(-50% - 2.76em) -50%; animation-timing-function: linear; }
+		51% { translate: calc(-50% - 1em) -50%; animation-timing-function: linear; }
+		84%, 100% { translate: -50% -50%; }
+	}
+	@keyframes arrival {
+		0% { transform: translateY(-0.17em); opacity: 0; animation-timing-function: ease-out; }
+		26% { transform: translateY(-0.62em); opacity: 1; animation-timing-function: ease-in; }
+		51% { transform: translateY(-0.18em) scale(1.1, 0.9); animation-timing-function: ease-out; }
+		66% { transform: translateY(-0.39em); animation-timing-function: ease-in; }
+		84% { transform: scale(1.18, 0.82); animation-timing-function: ease-out; }
+		92% { transform: translateY(-0.09em); animation-timing-function: ease-in; }
+		100% { transform: none; }
+	}
+	@keyframes bounce {
+		0%, 100% { transform: none; }
+		10% { transform: scale(1.12, 0.84); animation-timing-function: ease-out; }
+		39% { transform: translateY(-0.5em) rotate(135deg); animation-timing-function: ease-in; }
+		66% { transform: rotate(270deg) scale(0.85, 1.15); animation-timing-function: ease-out; }
+		81% { transform: translateY(-0.12em) rotate(180deg); animation-timing-function: ease-in; }
+	}
+	@keyframes sparks {
+		0% { transform: scale(0.5); opacity: 0; }
+		25% { opacity: 1; }
+		100% { transform: scale(1.35); opacity: 0; }
+	}
+</style>

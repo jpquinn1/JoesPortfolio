@@ -25,10 +25,14 @@ need a fixed address, like the résumé PDF.
 | --- | --- |
 | Name, search description, email and profile links | `src/consts.ts` |
 | Home page text, and which projects it shows | `src/pages/index.astro` |
+| The animated dot over the “i” | `src/components/JoeName.astro` |
 | Shot replay, radar measurements and trajectory | `src/components/TeeShot.astro` and `src/lib/shot-7.json` |
+| Shot 7 comparison and the matched frame numbers | `src/components/ShotComparison.astro` |
+| Tournament story, photos and sequence | `src/data/tournament-week.ts` and `src/components/TournamentWeek.astro` |
 | Sky, seasons and snowfall | `src/components/Sky.astro` |
 | Golf course and ski slope | `src/components/Desert.astro` and `src/assets/course.svg` |
-| Project search suggestions | `src/pages/projects/index.astro` |
+| Project topics and search terms | `src/data/project-topics.ts` |
+| Project filters | `src/pages/projects/index.astro` |
 | About page | `src/pages/about.astro` |
 | AI coding page | `src/pages/ai-coding.astro` (section 9) |
 | Company logos and the line under each | `src/components/Companies.astro` |
@@ -94,8 +98,18 @@ What it's for, in a few sentences.
 ## How it works
 ```
 
-To take a project off the site, delete its file. If the home page shows it, the
-build tells you to change the list in `src/pages/index.astro` too.
+Add the filename without the extension to `src/data/project-topics.ts`. Give it
+one topic and any extra search terms a reader might use, such as “iOS” for an
+iPhone app. The category in the MDX file still determines whether it appears
+under Trackman & PGA TOUR or Personal projects.
+
+On Work, copy the address after choosing a topic or typing a search to share
+that selection. For example, `/projects/?topic=embedded&q=C%2B%2B` shows
+hardware projects using C++.
+
+To take a project off the site, delete its file and topic entry. Check the picks
+in `src/pages/index.astro`, the steps in `src/data/tournament-week.ts` and the
+related links in `src/pages/projects/[...slug].astro` for references to it.
 
 ### Pictures and videos
 
@@ -191,6 +205,9 @@ The PDF is the résumé page, printed. After changing the page:
 2. Choose "Save as PDF" and turn off "Headers and footers". It should be one page.
 3. Save it over `public/docs/Joe-Quinn-Resume.pdf`.
 
+Keep only that PDF in `public/docs`. Older copies and drafts are downloadable
+even when no page links to them.
+
 ## 8. The 3D hike
 
 The scene is a Gaussian splat in two files, `src/assets/splat/summit-0.bin` and
@@ -214,7 +231,7 @@ The tools and commit counts in “What I give an agent” are from December 28,
 The chart is drawn from `src/lib/rebuild.json`, one line for each piece of work with
 its start and end in Phoenix time. The times are from the branches of Range Support
 Tool 3. Lines with `"holds": true` are research, design, joining and fixing, and are
-drawn in green. The home page shows the same chart.
+drawn in green. The home page links to the full story from the file picker example.
 
 ## 10. Putting it online
 

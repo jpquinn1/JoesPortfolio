@@ -89,11 +89,7 @@ const hike = (await getCollection('projects')).find(({ id }) => id === 'summit-s
 	imageAlt={favorites[0]?.caption}
 >
 	<header class="opening">
-		<h1>Outside of work</h1>
-		<p class="text">
-			I like hiking, taking photos and getting out of town with friends. Most of the time I bring a camera.
-			On one hike I brought a 360° camera and ended up writing a 3D viewer for the footage.
-		</p>
+		<h1>Life</h1>
 		<nav class="jump" aria-label="Photo albums">
 			{rows.map(({ name, title }) => <a href={`#${name}`}>{title}</a>)}
 		</nav>
@@ -154,8 +150,6 @@ const hike = (await getCollection('projects')).find(({ id }) => id === 'summit-s
 					<h2>{row.title}</h2>
 					<a class="more" href="#main">Back to top ↑</a>
 				</div>
-				{row.name === 'seattle-2025' && <p class="text note">That’s me in the black jacket on the ferry. We had a clear view all the way across to downtown Seattle. Out on the coast, we got fog instead.</p>}
-				{row.name === '2024' && <p class="text note">A little of everything from 2024, including San Francisco, Haystack Rock and a few evenings on the course.</p>}
 				<ul class:list={['photos', { large: row.name === 'favorites' }]}>
 					{row.items.map(({ file, caption, thumb, large, original, video }) => {
 						const { width, height } = thumb ? sizeOf(thumb) : { width: 16, height: 9 };
@@ -191,7 +185,6 @@ const hike = (await getCollection('projects')).find(({ id }) => id === 'summit-s
 	.feature .more { margin-top: 1.25rem; color: var(--green); }
 	.feature h2 a { color: inherit; text-decoration: none; }
 	.feature h2 a::after { content: ''; position: absolute; inset: 0; }
-	.note { margin: -0.5rem 0 1.5rem; }
 	.photos a { overflow: hidden; border-radius: 0.4rem; }
 	/* Rows of equal height. Each photo takes a share of the row that matches its shape. */
 	.photos {

@@ -1,0 +1,98 @@
+---
+import { Image } from 'astro:assets';
+import filmed from '../assets/work/ar-tracing-studio/shot-7-as-filmed.png';
+import replay from '../assets/work/ar-tracing-studio/shot-7-on-replay.png';
+
+// Both clips are 30 fps. The swing is two frames later in the replay file.
+// Zero-based frame and crop (w:h:x:y), matched on the trees across the water:
+// shot-7-live.mp4      187  580:352:4:296
+// shot-7-traced.mp4    189  634:384:42:324
+const views = [
+	{
+		id: 'filmed', label: 'As filmed', gap: 68, src: filmed,
+		alt: 'A red line peaks against a cloud and starts down toward the trees across the pond.',
+	},
+	{
+		id: 'replay', label: 'Corrected on replay', gap: 4, src: replay,
+		alt: 'The orange line on the same frame peaks higher and farther left, above the trees.',
+	},
+];
+---
+
+<figure class="shot-compare" id="shot-7">
+	<div class="views" role="group" aria-label="Shot 7, median gap between the ball and the trace">
+		{views.map(({ id, label, gap, src, alt }) => (
+			<Fragment>
+				<input type="radio" name="shot-7-view" id={`shot-7-${id}`} checked={id === 'filmed'} />
+				<label for={`shot-7-${id}`}>{label} <strong>{gap} px</strong></label>
+				<Image src={src} alt={alt} quality={92} loading="eager" />
+			</Fragment>
+		))}
+	</div>
+	<figcaption>
+		Switch between the two traces on the same frame and watch the peak move against the clouds.
+		The gaps are medians across the frames where I could see the ball.
+	</figcaption>
+</figure>
+
+<style>
+	.views {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: stretch;
+		gap: 0.6rem;
+		padding: clamp(0.5rem, 2vw, 0.85rem);
+		background: var(--wash);
+		border-radius: 0.875rem;
+	}
+	input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		clip-path: inset(50%);
+	}
+	label {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.35rem;
+		padding: 0.8rem 1rem;
+		color: var(--green);
+		background: var(--surface);
+		border-radius: var(--radius);
+		font: 600 0.9375rem/1.35 var(--sans);
+		cursor: pointer;
+	}
+	strong {
+		white-space: nowrap;
+		font-size: 1.25rem;
+		letter-spacing: -0.025em;
+	}
+	input:not(:checked) + label:hover { text-decoration: underline; }
+	input:checked + label {
+		background: var(--green);
+		color: var(--surface);
+	}
+	@media (forced-colors: active) {
+		input:checked + label { border: 3px solid Highlight; }
+	}
+	input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 2px; }
+	.shot-compare img {
+		grid-area: 2 / 1 / 3 / -1;
+		aspect-ratio: 580 / 352;
+		border-radius: var(--radius);
+		cursor: default;
+	}
+	input:not(:checked) + label + img { visibility: hidden; }
+	@media (max-width: 43rem) {
+		label {
+			flex-direction: column;
+			justify-content: flex-end;
+			padding: 0.6rem 0.35rem;
+			font-size: 0.875rem;
+			text-align: center;
+			text-wrap: balance;
+		}
+	}
+</style>
