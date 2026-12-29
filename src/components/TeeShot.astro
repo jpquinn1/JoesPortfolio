@@ -216,12 +216,12 @@ const metrics = [
 		align-items: flex-end;
 		gap: 0.95rem;
 		height: clamp(11rem, 16.5vw, 14.5rem);
-		--px-k: #1d3029;
+		--px-k: #22303d;
 		--px-o: #ff6016;
-		--px-g: #0f634c;
+		--px-g: #446784;
 	}
 	.scene :global(.sprite) {
-		filter: drop-shadow(2px 3px 0 rgb(26 58 64 / 13%));
+		filter: drop-shadow(2px 3px 0 rgb(24 40 64 / 13%));
 	}
 	.scene :global(.blinks .eyes) {
 		animation-delay: -1s;
@@ -257,7 +257,7 @@ const metrics = [
 		width: 12px;
 		height: 12px;
 		background: white;
-		border: 2px solid #273c32;
+		border: 2px solid #253646;
 	}
 	.peak {
 		width: 9px;
@@ -273,7 +273,7 @@ const metrics = [
 		height: 12px;
 		left: calc(50% - 1px);
 		bottom: calc(100% + 3px);
-		background: #163b30;
+		background: var(--ink);
 	}
 	.reading, .apex {
 		position: absolute;
@@ -281,14 +281,14 @@ const metrics = [
 		left: 50%;
 		/* Center over the ball, sliding inward at the radar and the pin. */
 		translate: clamp(-1cqw * var(--distance), -50%, (100 - var(--distance)) * 1cqw - 100%);
-		background: #163b30;
-		color: white;
+		background: var(--ink);
+		color: var(--surface);
 		font: 600 0.8rem/1.5 var(--sans);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		padding: 0.2rem 0.6rem;
 		border-radius: 6px;
-		box-shadow: 0 2px 6px #193f4921;
+		box-shadow: 0 2px 6px #19284421;
 	}
 	.apex {
 		padding: 0.33rem 0.7rem;
@@ -304,9 +304,7 @@ const metrics = [
 		}
 	}
 	@media (prefers-color-scheme: dark) {
-		.apex, .reading { background: #f4fbff; color: #183342; }
 		.apex strong { color: #a3390b; }
-		.peak::before { background: #f4fbff; }
 	}
 	.range :global(.hole) {
 		position: absolute;
@@ -327,7 +325,7 @@ const metrics = [
 		touch-action: pan-y;
 	}
 	.range:has(:focus-visible) .ball {
-		outline: 3px solid #174e3b;
+		outline: 3px solid var(--accent);
 		outline-offset: 3px;
 	}
 	.telemetry {
@@ -336,7 +334,7 @@ const metrics = [
 		background: var(--surface);
 		position: relative;
 		border-bottom: 1px solid var(--line);
-		box-shadow: 0 3px 12px rgb(27 53 36 / 4%);
+		box-shadow: 0 3px 12px rgb(23 34 55 / 4%);
 	}
 	.note {
 		font-size: 0.875rem;
@@ -357,9 +355,9 @@ const metrics = [
 		font: 600 0.9375rem var(--sans);
 		width: 9.3rem;
 		height: 2.85rem;
-		border: 1px solid var(--green);
+		border: 1px solid var(--accent);
 		border-radius: var(--radius);
-		color: var(--green);
+		color: var(--accent);
 		background: var(--surface);
 		cursor: pointer;
 	}

@@ -22,64 +22,71 @@ const bytes = ['summit-0.bin', 'summit-1.bin', 'horizon.webp', 'sky.webp'].reduc
 const size = `${(bytes / 1e6).toFixed(1)} MB`;
 ---
 
-<summit-splat class="summit wide" data-bytes={bytes} data-start={JSON.stringify(opening)}>
-	<div class="stage">
-		<canvas
-			tabindex="0"
-			hidden
-			aria-label="3D view of the summit. Drag, or use the arrow keys, to look around. Plus and minus zoom."></canvas>
-		<svg class="trail" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-			<path vector-effect="non-scaling-stroke" stroke="#201a13" stroke-opacity=".7" stroke-width="6" />
-			<path vector-effect="non-scaling-stroke" stroke="var(--trail)" stroke-width="3.5" />
-		</svg>
-		<Image
-			src={ridge}
-			alt="Looking down a rocky desert ridge with grass and pale stones in front, a pointed hill behind it, and a wide valley full of houses in the distance"
-			widths={[640, 960, 1280, 1680, 2112]}
-			sizes="(max-width: 68.5rem) calc(100vw - 2.5rem), 66rem"
-			loading="eager"
-			fetchpriority="high"
-			quality={78}
-		/>
-		<div class="map">
-			<div><strong>Trail map</strong> <span>~30 m</span></div>
-			<svg viewBox="0 0 216 87" role="img" aria-label="My route from above. I climbed from the left and doubled back a little at the far right.">
-				<polyline points={points} fill="none" stroke="var(--trail)" stroke-width="3.5" />
-				<circle cx={route[0][0]} cy={route[0][1]} r="5" fill="#183028" stroke="#fff" stroke-width="2" />
-				<circle cx={route[last][0]} cy={route[last][1]} r="4.5" fill="#fff" />
-				<g class="marker">
-					<path d="M18 0L-7 -9L-4 0L-7 9Z" stroke="#13261e" stroke-width="3" fill="white" />
-				</g>
+<summit-splat id="viewer" class="summit wide" data-bytes={bytes} data-start={JSON.stringify(opening)}>
+	<div class="viewer" role="group" aria-label="Interactive summit trail">
+		<div class="stage">
+			<canvas
+				tabindex="0"
+				hidden
+				aria-label="3D view of the summit. Drag, or use the arrow keys, to look around. Plus and minus zoom."></canvas>
+			<svg class="trail" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+				<path vector-effect="non-scaling-stroke" stroke="#201a13" stroke-opacity=".7" stroke-width="6" />
+				<path vector-effect="non-scaling-stroke" stroke="var(--trail)" stroke-width="3.5" />
 			</svg>
-		</div>
-		<div class="tools small" hidden>
-			<button class="toggle" type="button" aria-pressed="true" title="Show or hide the path in the 3D view">
-				<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-					<path d="M5 16H13a4 4 0 0 0 0-8H7a2 2 0 0 1 0-4h8" stroke="currentColor" stroke-width="2" fill="none"/>
-					<circle cx="5" cy="16" r="3" fill="currentColor" />
-					<circle cx="15" cy="4" r="3" fill="currentColor" />
+			<Image
+				src={ridge}
+				alt="Looking down a rocky desert ridge with grass and pale stones in front, a pointed hill behind it, and a wide valley full of houses in the distance"
+				widths={[640, 960, 1280, 1680, 2112]}
+				sizes="(max-width: 46rem) and (orientation: portrait) min(121svh, 78rem), (max-width: 46rem) 100vw, (max-width: 71rem) calc(100vw - 3rem), 68rem"
+				loading="eager"
+				fetchpriority="high"
+				quality={78}
+			/>
+			<div class="map">
+				<div><strong>Trail map</strong> <span>~30 m</span></div>
+				<svg viewBox="0 0 216 87" role="img" aria-label="My route from above. I climbed from the left and doubled back a little at the far right.">
+					<polyline points={points} fill="none" stroke="var(--trail)" stroke-width="3.5" />
+					<circle cx={route[0][0]} cy={route[0][1]} r="5" fill="#243341" stroke="#fff" stroke-width="2" />
+					<circle cx={route[last][0]} cy={route[last][1]} r="4.5" fill="#fff" />
+					<g class="marker">
+						<path d="M18 0L-7 -9L-4 0L-7 9Z" stroke="#1c2a37" stroke-width="3" fill="white" />
+					</g>
 				</svg>
-				Path
-			</button>
-			<button class="full" type="button" aria-label="Full screen" title="Full screen">
-				<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-					<path d="M8 2H2V8 M12 2H18V8 M18 12V18H12 M8 18H2V12" stroke="currentColor" stroke-width="2" fill="none"/>
+			</div>
+			<button class="full" type="button" aria-label="Full screen" title="Full screen" hidden>
+				<svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true">
+					<path class="expand" d="M8 2H2V8 M12 2H18V8 M18 12V18H12 M8 18H2V12" />
+					<path class="contract" d="M2 7H7V2 M18 7H13V2 M13 18V13H18 M7 18V13H2" />
 				</svg>
 			</button>
+			<button class="load" type="button" hidden>
+				<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+					<path d="M12 1.8 21 7v10l-9 5.2L3 17V7zM3 7l9 5 9-5M12 12v10" />
+				</svg>
+				Explore in 3D <span>{size}</span>
+			</button>
+			<p class="status" role="status"></p>
 		</div>
-		<button class="load" type="button" hidden>Explore in 3D <span>{size}</span></button>
-		<p class="status small" role="status"></p>
-	</div>
-	<div class="controls small" hidden>
-		<label>
-			<strong>Walk</strong>
-			<input type="range" aria-label="Walk along the trail" min="0" max={last} step="0.5" value={opening.at} />
-			<span class="elapsed"></span>
-		</label>
-		<div class="places" role="group" aria-label="Places to stand">
-			{views.map((view) => <button type="button" data-view={JSON.stringify(view)}>{view.name}</button>)}
+		<div class="controls" hidden>
+			<div class="layers" role="group" aria-label="Visible layers">
+				<label><input type="checkbox" role="switch" class="background" checked />360° background</label>
+				<label><input type="checkbox" role="switch" class="path-toggle" checked />Path</label>
+				<label><input type="checkbox" role="switch" class="map-toggle" checked />Map</label>
+			</div>
+			<label class="walk">
+				Walk
+				<input type="range" aria-label="Walk along the trail" min="0" max={last} step="0.5" value={opening.at} />
+				<span class="elapsed"></span>
+			</label>
+			<div class="places" role="group" aria-label="Places to stand">
+				{views.map((view) => <button type="button" data-view={JSON.stringify(view)}>{view.name}</button>)}
+			</div>
 		</div>
 	</div>
+	<dialog class="expanded" aria-label="Full screen summit trail"></dialog>
+	<p class="hint" hidden>
+		Drag to look around. Tap the map or use the slider to walk. Pinch or use + and − to zoom.
+	</p>
 	<noscript><p class="small quiet">The 3D view needs JavaScript. The picture above is one view from it.</p></noscript>
 </summit-splat>
 
@@ -104,11 +111,17 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 			return this.querySelector<T>(selector)!;
 		}
 
+		private frameViewer() {
+			// Center the scene and instructions together. On short screens, keep the top controls in reach.
+			const { top, height } = this.getBoundingClientRect();
+			window.scrollBy({ top: top - Math.max(0, (window.innerHeight - height) / 2) });
+		}
+
 		private async open() {
 			const canvas = this.find<HTMLCanvasElement>('canvas');
 			const status = this.find<HTMLElement>('.status');
 			const controls = this.find<HTMLElement>('.controls');
-			const slider = this.find<HTMLInputElement>('input');
+			const slider = this.find<HTMLInputElement>('input[type="range"]');
 			const elapsed = this.find('.elapsed');
 			const marker = this.find('.marker');
 			const lines = this.querySelectorAll('.trail path');
@@ -147,8 +160,14 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 						ready = true;
 						this.dataset.ready = '';
 						controls.hidden = false;
-						this.find<HTMLElement>('.tools').hidden = false;
-						canvas.focus({ preventScroll: true });
+						this.find<HTMLElement>('.full').hidden = false;
+						this.find<HTMLElement>('.hint').hidden = false;
+						// Only bring the controls into view if the visitor is still here.
+						const rect = canvas.getBoundingClientRect();
+						if (rect.bottom > 0 && rect.top < window.innerHeight && document.activeElement === document.body) {
+							canvas.focus({ preventScroll: true });
+							this.frameViewer();
+						}
 						report();
 					},
 					onMove: ({ at, yaw }, path) => {
@@ -204,7 +223,7 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 				'wheel',
 				(event) => {
 					// Pinching a trackpad arrives as a wheel event with Control held.
-					if (!event.ctrlKey && !document.fullscreenElement) return;
+					if (!event.ctrlKey && !this.hasAttribute('data-expanded')) return;
 					event.preventDefault();
 					viewer.zoom(Math.exp(event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)));
 				},
@@ -243,25 +262,55 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 			map.addEventListener('pointermove', (event) => {
 				if (map.hasPointerCapture(event.pointerId)) move(event);
 			});
-			const toggle = this.find<HTMLButtonElement>('.toggle');
-			toggle.addEventListener('click', () => {
-				const hide = this.toggleAttribute('data-hide-path');
-				toggle.setAttribute('aria-pressed', String(!hide));
-			});
+			const background = this.find<HTMLInputElement>('.background');
+			const path = this.find<HTMLInputElement>('.path-toggle');
+			const mapToggle = this.find<HTMLInputElement>('.map-toggle');
+			const updateLayers = () => {
+				viewer.setBackground(background.checked);
+				this.toggleAttribute('data-hide-path', !path.checked);
+				this.find<HTMLElement>('.map').hidden = !mapToggle.checked;
+			};
+			for (const layer of [background, path, mapToggle]) layer.addEventListener('change', updateLayers);
+			updateLayers();
 			const still = matchMedia('(prefers-reduced-motion: reduce)');
 			for (const button of this.querySelectorAll<HTMLButtonElement>('[data-view]')) {
 				button.addEventListener('click', () => viewer.goTo(JSON.parse(button.dataset.view!), still.matches ? 0 : 1400));
 			}
 
+			this.setupFullscreen();
+		}
+
+		private setupFullscreen() {
 			const full = this.find<HTMLButtonElement>('.full');
-			if (!document.fullscreenEnabled) full.hidden = true;
-			full.addEventListener('click', () => {
-				if (document.fullscreenElement) document.exitFullscreen();
-				else this.requestFullscreen();
-			});
-			this.addEventListener('fullscreenchange', () => {
-				full.title = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+			const panel = this.find<HTMLElement>('.viewer');
+			const dialog = this.find<HTMLDialogElement>('.expanded');
+			const sync = () => {
+				const expanded = document.fullscreenElement === panel || dialog.open;
+				this.toggleAttribute('data-expanded', expanded);
+				full.title = expanded ? 'Leave full screen' : 'Full screen';
 				full.setAttribute('aria-label', full.title);
+			};
+			panel.addEventListener('fullscreenchange', sync);
+			full.addEventListener('click', async () => {
+				if (dialog.open) return dialog.close();
+				if (document.fullscreenElement === panel) return document.exitFullscreen();
+				if (document.fullscreenEnabled) {
+					try {
+						await panel.requestFullscreen();
+						return;
+					} catch {
+						// Some mobile browsers only allow video in native full screen.
+					}
+				}
+				dialog.append(panel);
+				dialog.showModal();
+				sync();
+			});
+			dialog.addEventListener('close', () => {
+				this.prepend(panel);
+				sync();
+				this.frameViewer();
+				full.focus({ preventScroll: true });
 			});
 		}
 	}
@@ -271,18 +320,36 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 
 <style>
 	.summit {
-		--trail: #ff9b43;
-		--inset: clamp(0.5rem, 1.5vw, 1.1rem);
-		--glass: rgb(10 30 27 / 85%);
+		--trail: #ffa35b;
+		--inset: clamp(0.625rem, 1.5vw, 1.125rem);
+		--rule: 1px solid #43505d;
 		display: block;
-		background: var(--paper);
-		border: 1px solid var(--line);
-		box-shadow: 0 8px 24px rgb(27 44 34 / 10%);
+		padding-bottom: 1.25rem;
+		margin-bottom: 2rem;
+		border-bottom: 1px solid var(--line);
+		font: 500 0.8125rem/1.4 var(--sans);
+	}
+	.summit [hidden],
+	[data-hide-path] .trail,
+	.summit:not([data-ready]) .marker,
+	.summit:not([data-expanded]) .contract,
+	[data-expanded] .expand,
+	.status:empty {
+		display: none;
+	}
+	.viewer {
+		color-scheme: dark;
+		background: #1c2732;
+		color: #f5f8fa;
+	}
+	.viewer :focus-visible {
+		outline: 2px solid white;
+		outline-offset: -3px;
 	}
 	.stage {
 		position: relative;
 		aspect-ratio: 16 / 9;
-		background: #6d86a8;
+		background: #70899e;
 		overflow: hidden;
 	}
 	.stage > canvas,
@@ -296,14 +363,11 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 	}
 	canvas {
 		cursor: grab;
-		/* Swiping up and down still scrolls the page. */
+		/* Allow page scrolling until the viewer is expanded. */
 		touch-action: pan-y;
 	}
 	canvas:active {
 		cursor: grabbing;
-	}
-	canvas:focus-visible {
-		outline-offset: -3px;
 	}
 	[data-ready] img {
 		visibility: hidden;
@@ -314,30 +378,24 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	[data-hide-path] .trail,
-	.summit:not([data-ready]) .marker {
-		display: none;
-	}
 	.map,
-	.tools button {
-		background: var(--glass);
-		color: white;
-		border: 1px solid rgb(255 255 255 / 35%);
-		box-shadow: 0 2px 8px #0002;
+	.full,
+	.status {
+		position: absolute;
+		background: rgb(18 29 40 / 85%);
+		border: 1px solid #ffffff4d;
 		backdrop-filter: blur(8px);
 	}
 	.map {
-		position: absolute;
 		top: var(--inset);
 		left: var(--inset);
-		width: clamp(7.9rem, 26%, 13.5rem);
-		border-radius: 5px;
+		width: clamp(8.5rem, 21%, 12rem);
 		background-image: radial-gradient(#ffffff24 0.8px, transparent 1px);
 		background-size: 12px 12px;
-		font: 500 0.8rem/1.3 var(--sans);
+		font-size: 0.75rem;
 	}
 	.map div {
-		padding: 0.55rem 0.7rem 0;
+		padding: 0.5rem 0.625rem 0;
 		display: flex;
 		justify-content: space-between;
 	}
@@ -350,160 +408,230 @@ const size = `${(bytes / 1e6).toFixed(1)} MB`;
 		cursor: crosshair;
 		touch-action: none;
 	}
-	.tools {
-		position: absolute;
+	button {
+		cursor: pointer;
+		border-radius: 0;
+		min-height: 2.75rem;
+	}
+	.full {
 		top: var(--inset);
 		right: var(--inset);
-		display: flex;
-		gap: 0.4rem;
+		min-width: 2.75rem;
+		display: grid;
+		place-items: center;
 	}
-	.tools button,
-	.load,
-	.controls button {
-		border-radius: 4px;
-		cursor: pointer;
-	}
-	.tools button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.45rem;
-		padding: 0.55rem;
-		min-height: 2.6rem;
-		min-width: 2.6rem;
-	}
-	.tools button[aria-pressed="true"] svg {
-		color: var(--trail);
-	}
-	.tools button:hover {
-		background: #0a1e1b;
-	}
-	.tools button:focus-visible {
-		outline-color: white;
-	}
-	.summit [hidden] {
-		display: none;
+	.full:hover {
+		background: #16222d;
 	}
 	.load {
 		position: absolute;
 		left: 50%;
 		top: 50%;
 		translate: -50% -50%;
-		padding: 0.85rem 1.4rem;
-		border: 0;
-		background: #fff;
-		color: #1c1d19;
-		font: 600 1.0625rem/1.2 var(--sans);
+		width: max-content;
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding: 0.875rem 1.125rem;
+		border: 1px solid #ffffff6b;
+		background: #17232f;
+		color: white;
+		font-size: 0.9375rem;
+		font-weight: 600;
 		white-space: nowrap;
-		box-shadow: 0 3px 0 #17221c, 0 6px 28px #0004;
+		box-shadow: 0 4px 18px #0003;
+	}
+	.load svg {
+		color: var(--trail);
 	}
 	.load span {
-		font-weight: 400;
-		margin-left: 0.4rem;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		padding-left: 0.75rem;
+		margin-left: 0.25rem;
+		border-left: var(--rule);
+		color: #c7d4df;
 	}
 	.load:hover {
-		background: #e8e9e2;
-	}
-	.load:focus-visible {
-		outline-color: #fff;
+		background: #273b4d;
 	}
 	.status {
-		position: absolute;
-		left: 0.75rem;
-		bottom: 0.75rem;
-		margin: 0;
-		padding: 0.25rem 0.6rem;
-		background: rgb(20 21 18 / 0.82);
-		color: #fff;
+		bottom: var(--inset);
+		left: var(--inset);
+		max-width: calc(100% - 2 * var(--inset));
+		padding: 0.5rem 0.75rem;
 		font-variant-numeric: tabular-nums;
-	}
-	.status:empty {
-		display: none;
 	}
 	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.65rem 1.5rem;
-		padding: 0.85rem var(--inset);
-		background: var(--wash);
+		display: grid;
+		grid-template-columns: auto 1fr;
+		border-top: var(--rule);
 	}
-	.controls label {
+	.layers,
+	.layers label,
+	.walk {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		flex: 1 1 19rem;
+	}
+	.layers {
+		justify-content: space-between;
+		padding-inline: var(--inset);
+		gap: 1.5rem;
+		border-right: var(--rule);
+	}
+	.layers label {
+		min-height: 3.25rem;
+		gap: 0.5rem;
+		cursor: pointer;
+	}
+	.layers input {
+		appearance: none;
+		margin: 0;
+		padding: 3px;
+		width: 2rem;
+		height: 1.125rem;
+		border-radius: 2px;
+		background: #647482;
+		cursor: pointer;
+	}
+	.layers input::before {
+		content: '';
+		display: block;
+		width: 0.75rem;
+		height: 0.75rem;
+		background: #fff;
+	}
+	.layers input:checked {
+		background: var(--trail);
+	}
+	.layers input:checked::before {
+		margin-left: auto;
+		background: #17232f;
+	}
+	.layers input:focus-visible {
+		outline-offset: 3px;
+	}
+	.walk {
+		padding-inline: var(--inset);
+		gap: 0.875rem;
+		min-width: 0;
+	}
+	.walk input {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		height: 2.75rem;
+		accent-color: var(--trail);
+		cursor: pointer;
 	}
 	.elapsed {
-		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
-		font-size: 0.875rem;
+		white-space: nowrap;
+		color: #d9e1e9;
 		min-width: 5em;
 		text-align: right;
 	}
-	.controls input {
-		flex: 1;
-		min-width: 3rem;
-		height: 1.75rem;
-		accent-color: var(--green);
-	}
 	.places {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 1px;
+		border-top: var(--rule);
+		background: #43505d;
 	}
-	.controls button {
-		min-height: 2.6rem;
-		padding: 0 0.7rem;
-		border: 1px solid var(--line);
-		background: var(--paper);
+	.places button {
+		border: 0;
+		background: #23303d;
 	}
-	.controls button:hover {
-		border-color: var(--green);
+	.places button:hover {
+		background: #314355;
 	}
-	.controls button[aria-current] {
-		background: var(--green);
-		color: var(--paper);
-		border-color: var(--green);
+	.places button[aria-current] {
+		color: #fff;
+		background: #374d60;
+		font-weight: 650;
+		box-shadow: inset 0 -3px var(--trail);
 	}
-	.summit:fullscreen {
+	.hint {
+		padding: 0.875rem 0 0;
+		text-align: center;
+		color: var(--quiet);
+		font-weight: 400;
+	}
+	/* The dialog fills the browser viewport on phones without the Fullscreen API. */
+	.expanded {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		max-height: none;
+		padding: 0;
+		border: 0;
+		margin: 0;
+	}
+	:global(html:has(dialog.expanded[open])) {
+		overflow: hidden;
+	}
+	[data-expanded] .viewer {
 		display: flex;
 		flex-direction: column;
+		height: 100%;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 	}
-	.summit:fullscreen .stage {
+	[data-expanded] .stage {
 		flex: 1;
 		min-height: 0;
 		aspect-ratio: auto;
-		border: 0;
 	}
-	.summit:fullscreen canvas {
+	[data-expanded] canvas {
 		touch-action: none;
 	}
-	.summit:fullscreen .controls {
-		border: 0;
-	}
 	@media (max-width: 46rem) {
+		.summit.wide {
+			margin-inline: -1.25rem;
+		}
 		.stage {
-			aspect-ratio: 1 / 1;
-			max-height: 62svh;
+			aspect-ratio: auto;
+			height: clamp(18rem, min(68svh, 100svh - 13rem), 44rem);
+		}
+		.stage > img {
+			object-position: 32% center;
+		}
+		.hint {
+			padding-inline: 1.25rem;
+			text-wrap: balance;
+		}
+	}
+	@media (max-width: 46rem) and (orientation: portrait), (max-width: 34rem) {
+		.controls {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.layers {
+			gap: 0.375rem;
+			border-right: 0;
+			border-bottom: var(--rule);
+		}
+		.layers label {
+			min-height: 2.875rem;
+			gap: 0.375rem;
 		}
 		.places {
-			flex: 1 1 100%;
-			display: grid;
 			grid-template-columns: repeat(3, 1fr);
-		}
-		.places button {
-			padding: 0.25rem;
-			font-size: 0.85rem;
-		}
-		.summit:fullscreen .stage {
-			max-height: none;
 		}
 	}
 	@media (max-height: 30rem) and (orientation: landscape) {
-		.summit:fullscreen .places {
-			display: none;
+		.stage {
+			height: clamp(12rem, 68svh, 100svh - 7.5rem);
+			aspect-ratio: auto;
 		}
+		.layers { gap: 0.625rem; }
+		.layers label { min-height: 2.75rem; }
+		.walk { gap: 0.5rem; }
+		.places button { padding: 0.25rem; }
+	}
+	@media (forced-colors: active) {
+		.layers input { appearance: auto; }
+		.layers input::before { display: none; }
+		.places button[aria-current] { border: 2px solid Highlight; }
 	}
 </style>

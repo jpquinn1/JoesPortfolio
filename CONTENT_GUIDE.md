@@ -218,8 +218,10 @@ chooses **Explore in 3D**. In `src/scripts/splat/`, `viewer.ts` draws it and
 `trail.json` for both the map and the walk. The orange path uses estimated
 ground clearances in `viewer.ts` that are specific to this recording.
 
-The viewer uses the smaller V1 splat with a photographic horizon. The training
-notes and totals are in `src/content/projects/summit-splat.mdx`. The three
+The viewer starts with the smaller V1 splat and a photographic horizon.
+**360° background** switches both the sky and the horizon off and on without
+moving the camera. **Path** and **Map** control the two trail overlays separately.
+The training notes and totals are in `src/content/projects/summit-splat.mdx`. The three
 images in `SummitComparison.astro` show the same crop of one test view from
 the two models and the video. Replace them together to keep the views aligned.
 
@@ -231,7 +233,7 @@ The tools and commit counts in “What I give an agent” are from December 28,
 The chart is drawn from `src/lib/rebuild.json`, one line for each piece of work with
 its start and end in Phoenix time. The times are from the branches of Range Support
 Tool 3. Lines with `"holds": true` are research, design, joining and fixing, and are
-drawn in green. The home page links to the full story from the file picker example.
+drawn in blue. The home page links to the full story from the file picker example.
 
 ## 10. Putting it online
 

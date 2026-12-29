@@ -181,7 +181,7 @@ const hike = pick('summit-splat');
 	}
 	.intro {
 		position: relative;
-		color: #142e2c;
+		color: var(--ink);
 		padding-top: clamp(3rem, 4.3vw, 4.5rem);
 	}
 	.intro h1 {
@@ -209,12 +209,6 @@ const hike = pick('summit-splat');
 	}
 	.contact h2 {
 		margin-bottom: 0.8rem;
-	}
-	@media (prefers-color-scheme: dark) {
-		.intro { color: #f1faf8; }
-		.button { background: #8ee2b9; border-color: #8ee2b9; color: #142e2c; }
-		.button.outline { color: #f1faf8; background: #172b3e80; border-color: #c4d6db; }
-		.button:hover { background: #fff; color: #142e2c; }
 	}
 	@media (max-width: 50rem) {
 		.intro p { max-width: 35rem; }

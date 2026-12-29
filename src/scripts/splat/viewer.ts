@@ -5,7 +5,7 @@ import { pointAt, trail } from './route';
  *
  * The camera can stand anywhere along the recorded trail and look in any
  * direction. Nearby ground is drawn from splats; everything past about 25 m is
- * a photo panorama. Frames are only drawn when something changes.
+ * an optional photo panorama. Frames are only drawn when something changes.
  */
 export interface Stop {
 	at: number;
@@ -142,7 +142,7 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
 
 export class SplatViewer {
 	readonly stop: Stop;
-	fov = 52;
+	fov: number;
 	private gl: WebGL2RenderingContext;
 	private worker: Worker;
 	private backdrop: ReturnType<typeof program>;
@@ -152,6 +152,7 @@ export class SplatViewer {
 	private bare: WebGLVertexArrayObject;
 	private data: WebGLTexture | null = null;
 	private pictures: WebGLTexture[] = [];
+	private showBackground = true;
 	private horizonWidth = 8192;
 	private count = 0;
 	private sorting = false;
@@ -166,9 +167,11 @@ export class SplatViewer {
 	private ready = false;
 
 	constructor(private options: SplatOptions) {
+		this.fov = this.defaultFov();
 		const gl = options.canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
 		if (!gl) throw new Error('This browser cannot show the 3D view (WebGL2 is off).');
 		this.gl = gl;
+		gl.clearColor(21 / 255, 27 / 255, 33 / 255, 1); // #151b21, the site's dark paper
 		this.stop = { ...options.start };
 		this.backdrop = program(gl, backdropVertex, backdropFragment);
 		this.splats = program(gl, splatVertex, splatFragment);
@@ -254,6 +257,12 @@ export class SplatViewer {
 		}
 	}
 
+	// Give the bends in the trail some breathing room on tall phone screens.
+	private defaultFov() {
+		const { clientWidth, clientHeight } = this.options.canvas;
+		return clientWidth < clientHeight ? 62 : 52;
+	}
+
 	/** Where the camera stands and which way it faces. */
 	private camera() {
 		const eye = pointAt(this.stop.at);
@@ -292,7 +301,7 @@ export class SplatViewer {
 		this.frame = 0;
 		const { gl, options } = this;
 		const { canvas } = options;
-		if (this.pictures.length < 2) return;
+		if (this.showBackground && this.pictures.length < 2) return;
 
 		// If frames come slowly while moving, draw fewer pixels until it settles.
 		const gap = now - this.lastFrame;
@@ -325,22 +334,26 @@ export class SplatViewer {
 		const { eye, right, up, ahead } = this.camera();
 		const slope = Math.tan((this.fov * RAD) / 2);
 
-		gl.disable(gl.BLEND);
-		gl.useProgram(this.backdrop.p);
-		gl.bindVertexArray(this.bare);
-		this.pictures.forEach((texture, i) => {
-			gl.activeTexture(gl.TEXTURE0 + i);
-			gl.bindTexture(gl.TEXTURE_2D, texture);
-		});
-		const b = this.backdrop.u;
-		gl.uniform1i(b.sky, 0);
-		gl.uniform1i(b.horizon, 1);
-		gl.uniform3fv(b.right, right);
-		gl.uniform3fv(b.up, up);
-		gl.uniform3fv(b.ahead, ahead);
-		gl.uniform2f(b.slope, (slope * w) / h, slope);
-		gl.uniform1f(b.lod, Math.max(0, Math.log2((this.horizonWidth / 360) / (h / this.fov))));
-		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		if (this.showBackground) {
+			gl.disable(gl.BLEND);
+			gl.useProgram(this.backdrop.p);
+			gl.bindVertexArray(this.bare);
+			this.pictures.forEach((texture, i) => {
+				gl.activeTexture(gl.TEXTURE0 + i);
+				gl.bindTexture(gl.TEXTURE_2D, texture);
+			});
+			const b = this.backdrop.u;
+			gl.uniform1i(b.sky, 0);
+			gl.uniform1i(b.horizon, 1);
+			gl.uniform3fv(b.right, right);
+			gl.uniform3fv(b.up, up);
+			gl.uniform3fv(b.ahead, ahead);
+			gl.uniform2f(b.slope, (slope * w) / h, slope);
+			gl.uniform1f(b.lod, Math.max(0, Math.log2((this.horizonWidth / 360) / (h / this.fov))));
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+		} else {
+			gl.clear(gl.COLOR_BUFFER_BIT);
+		}
 
 		if (!this.count || !this.data) return;
 		gl.enable(gl.BLEND);
@@ -365,6 +378,12 @@ export class SplatViewer {
 		}
 	}
 
+	setBackground(show: boolean) {
+		if (show === this.showBackground) return;
+		this.showBackground = show;
+		this.redraw(false);
+	}
+
 	look(yaw: number, pitch: number) {
 		this.cancelFlight();
 		this.stop.yaw = (((this.stop.yaw + yaw) % 360) + 540) % 360 - 180;
@@ -373,6 +392,7 @@ export class SplatViewer {
 	}
 
 	zoom(factor: number) {
+		this.cancelFlight();
 		this.fov = Math.min(70, Math.max(22, this.fov * factor));
 		this.redraw();
 	}
@@ -388,6 +408,7 @@ export class SplatViewer {
 		this.cancelFlight();
 		const from = { ...this.stop };
 		const fov = this.fov;
+		const targetFov = this.defaultFov();
 		const turn = ((((target.yaw - from.yaw) % 360) + 540) % 360) - 180;
 		const begin = performance.now();
 		const step = (now: number) => {
@@ -396,7 +417,7 @@ export class SplatViewer {
 			this.stop.at = from.at + (target.at - from.at) * e;
 			this.stop.yaw = from.yaw + turn * e;
 			this.stop.pitch = from.pitch + (target.pitch - from.pitch) * e;
-			this.fov = fov + (52 - fov) * e;
+			this.fov = fov + (targetFov - fov) * e;
 			this.redraw();
 			this.flight = t < 1 ? requestAnimationFrame(step) : 0;
 		};

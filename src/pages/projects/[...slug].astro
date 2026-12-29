@@ -36,11 +36,13 @@ const topic = topicFor(project.id);
 const step = tournamentWeek.findIndex(({ id }) => id === project.id);
 const follow = tournamentWeek[step + 1];
 const { title, description, sprite, role, when, status, built, image, imageAlt } = project.data;
+const facts: [string, string][] = [['My part', role], ['When', when], ['Status', status], ['Built with', built]];
+const hasViewer = project.id === 'summit-splat';
 const { Content } = await render(project);
 ---
 
 <Layout title={title} description={description} image={image} imageAlt={imageAlt}>
-	<article>
+	<article class:list={{ 'has-viewer': hasViewer }}>
 		<header class="opening">
 			<div class="summary">
 				<a class="more back" href="/projects/">← All projects</a>
@@ -48,7 +50,12 @@ const { Content } = await render(project);
 				<p class="text">{description}</p>
 				<div class="ground"><Sprite name={sprite} scale={4} class="blinks" /></div>
 			</div>
-			<Facts facts={[['My part', role], ['When', when], ['Status', status], ['Built with', built]]} />
+			{hasViewer ? (
+				<details class="project-details">
+					<summary>Project details</summary>
+					<Facts facts={facts} />
+				</details>
+			) : <Facts facts={facts} />}
 		</header>
 		<div class="prose figures">
 			<Content components={{ Figure, Clip, Sprite }} />
@@ -73,6 +80,10 @@ const { Content } = await render(project);
 </Layout>
 
 <script>
+	// Keep the interactive trail within reach on a phone.
+	const details = document.querySelector<HTMLDetailsElement>('.project-details');
+	if (details) details.open = !matchMedia('(max-width: 53rem)').matches;
+
 	// Return to an existing search without putting search terms in case study URLs.
 	if (document.referrer) {
 		const from = new URL(document.referrer);
@@ -101,7 +112,7 @@ const { Content } = await render(project);
 	.ground {
 		padding-left: 1rem;
 		margin-top: 1.25rem;
-		border-color: var(--green);
+		border-color: var(--accent);
 		background: linear-gradient(transparent, var(--wash));
 	}
 	.opening :global(.facts) {
@@ -114,10 +125,61 @@ const { Content } = await render(project);
 	.opening :global(.facts > div) {
 		grid-template-columns: 5rem minmax(0, 1fr);
 	}
+	.has-viewer .opening {
+		padding-top: 2.25rem;
+		margin-bottom: 1.75rem;
+	}
+	.has-viewer h1 {
+		font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.875rem);
+	}
+	.has-viewer .text {
+		font-size: 1.125rem;
+	}
+	.project-details {
+		border-block: 1px solid var(--line);
+		font: 600 0.875rem/1.4 var(--sans);
+	}
+	.project-details summary {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 2.875rem;
+		list-style: none;
+		cursor: pointer;
+	}
+	.project-details summary::-webkit-details-marker { display: none; }
+	.project-details summary::after { content: '+' / ''; font-size: 1.25rem; }
+	.project-details[open] summary::after { content: '−' / ''; }
+	.opening .project-details :global(.facts) {
+		border: 0;
+		border-top: 1px solid var(--line);
+		border-radius: 0;
+		padding: 0.125rem 0;
+		background: transparent;
+		box-shadow: none;
+		font-size: 0.875rem;
+	}
+	.has-viewer :global(figure.wide),
+	.has-viewer :global(figure > a) {
+		border-radius: 0;
+	}
 	@media (max-width: 53rem) {
 		.opening { grid-template-columns: 100%; gap: 0; margin-bottom: 2rem; }
 		.opening :global(.facts) { border-radius: 0 0 0.8rem 0.8rem; padding: 0.25rem 0.875rem; }
 		.opening :global(.facts > div) { grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0.65rem; }
+		.has-viewer .opening { padding-top: 1.5rem; margin-bottom: 0; }
+		.has-viewer .summary { position: relative; }
+		.has-viewer .ground {
+			position: absolute;
+			top: 0;
+			right: 0;
+			margin: 0;
+			padding: 0;
+			background: none;
+			border: 0;
+		}
+		.has-viewer .ground :global(.sprite) { --px: 3px !important; }
+		.has-viewer .text { margin-block: 0.875rem 1.125rem; font-size: 1.0625rem; }
 	}
 	.onward {
 		display: flex;

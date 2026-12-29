@@ -58,7 +58,7 @@ const views = [
 		justify-content: space-between;
 		gap: 0.35rem;
 		padding: 0.8rem 1rem;
-		color: var(--green);
+		color: var(--accent);
 		background: var(--surface);
 		border-radius: var(--radius);
 		font: 600 0.9375rem/1.35 var(--sans);
@@ -71,13 +71,13 @@ const views = [
 	}
 	input:not(:checked) + label:hover { text-decoration: underline; }
 	input:checked + label {
-		background: var(--green);
+		background: var(--accent);
 		color: var(--surface);
 	}
 	@media (forced-colors: active) {
 		input:checked + label { border: 3px solid Highlight; }
 	}
-	input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 2px; }
+	input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
 	.shot-compare img {
 		grid-area: 2 / 1 / 3 / -1;
 		aspect-ratio: 580 / 352;

@@ -2,7 +2,7 @@
  * Pixel characters, drawn as text. One character is one pixel.
  *
  *   .  empty          k  ink            m  mid gray      s  light gray
- *   w  white          g  green          l  light green   o  orange
+ *   w  white          g  blue           l  light blue    o  orange
  *   h  hair           f  skin           e  eye (dark)    v  eye (on dark)
  *
  * Eyes are kept apart from the body so they can blink.

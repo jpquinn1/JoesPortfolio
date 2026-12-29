@@ -81,11 +81,11 @@ const flakes = Array.from({ length: 64 }, (_, i) => {
 		pointer-events: none;
 		overflow: hidden;
 		background: radial-gradient(ellipse 28% 58% at var(--sun-x) var(--sun-y), #fff6ceae, transparent),
-			linear-gradient(#c7e9fa, #e8f7f9 46%, #ffe8bd 85%);
+			linear-gradient(#bbd1e2, #e7eef3 46%, #ffe8bd 85%);
 	}
 	:global(.winter) .sky {
 		background: radial-gradient(ellipse 32% 60% at var(--sun-x) var(--sun-y), #ffedd2a3, transparent),
-			linear-gradient(#b8d9f1, #deecf7 42%, #ffebd7 79%);
+			linear-gradient(#b5cadb, #e0e9ef 42%, #ffebd7 79%);
 	}
 	button {
 		position: absolute;
@@ -129,7 +129,7 @@ const flakes = Array.from({ length: 64 }, (_, i) => {
 		width: 2.25rem;
 		height: 2.25rem;
 		background: #ffffff52;
-		fill: #3d6170;
+		fill: #3c5265;
 	}
 	.motion svg { margin: auto; width: 1rem; }
 	.motion:hover { background: #fff9; }
@@ -178,13 +178,13 @@ const flakes = Array.from({ length: 64 }, (_, i) => {
 	}
 	@media (prefers-color-scheme: dark) {
 		.sky, :global(.winter) .sky {
-			background: radial-gradient(ellipse 22% 45% at var(--sun-x) var(--sun-y), #929fd52b, transparent),
-				linear-gradient(#102038, #233e5d 56%, #876980 89%);
+			background: radial-gradient(ellipse 22% 45% at var(--sun-x) var(--sun-y), #a6b9ca33, transparent),
+				linear-gradient(#1c2833, #374c60 56%, #82747c 89%);
 		}
 		.sun, :global(.winter) .sun { fill: #fff4d7; filter: drop-shadow(0 0 22px #dee3ff63); }
-		.wisp { fill: #819bbcaa; }
+		.wisp { fill: #859cafaa; }
 		.snow { opacity: 0.65; }
-		.motion { fill: #d5e4f7; background: #c2dcff17; }
-		.motion:hover { background: #c2dcff38; }
+		.motion { fill: #d7e3eb; background: #c9dce917; }
+		.motion:hover { background: #c9dce938; }
 	}
 </style>

@@ -172,7 +172,7 @@ const own = projects.filter(({ data }) => data.category === 'personal');
 		padding-inline: 0.8rem;
 	}
 	.search label:focus-within {
-		outline: 2px solid var(--green);
+		outline: 2px solid var(--accent);
 		outline-offset: 3px;
 	}
 	.search input {
@@ -188,7 +188,7 @@ const own = projects.filter(({ data }) => data.category === 'personal');
 	.search input::placeholder { color: var(--quiet); }
 	.topics { gap: 0.45rem; }
 	button {
-		color: var(--green);
+		color: var(--accent);
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -203,10 +203,10 @@ const own = projects.filter(({ data }) => data.category === 'personal');
 		font-variant-numeric: tabular-nums;
 		color: var(--quiet);
 	}
-	.topics button[aria-pressed=false]:hover { background: var(--wash); border-color: var(--green); }
+	.topics button[aria-pressed=false]:hover { background: var(--wash); border-color: var(--accent); }
 	.topics [aria-pressed=true] {
-		background: var(--green);
-		border-color: var(--green);
+		background: var(--accent);
+		border-color: var(--accent);
 		color: var(--surface);
 	}
 	.topics [aria-pressed=true] span { color: inherit; }
