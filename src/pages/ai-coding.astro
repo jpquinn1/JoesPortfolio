@@ -1,0 +1,224 @@
+---
+import AgentChart from '../components/AgentChart.astro';
+import Sprite from '../components/Sprite.astro';
+import Layout from '../layouts/Layout.astro';
+
+// The tools and counts were checked on December 28, 2026.
+---
+
+<Layout
+	title="AI coding"
+	description="How I plan, review and test code written with AI agents, with a look at the first week of rebuilding Trackman’s Range Support Tool."
+>
+	<div class="prose story">
+		<header class="opening">
+			<h1>How I code with AI agents</h1>
+			<p class="lead">
+				The first time I opened the packaged version of my new desktop app, I couldn’t open a file.
+				I couldn’t drag one in either. Every automated check had passed.
+			</p>
+			<p>
+				I’d tested the code without ever running it in a real desktop window. The security rules in that window
+				blocked a script the app needed. I added a test that loads those scripts under the same rules.
+			</p>
+			<p>
+				AI agents write most of my code these days. My job is to understand what people need, decide how to
+				build it and find the things I forgot to test. That last one takes up more of my time than you might think.
+			</p>
+			<nav class="jump" aria-label="On this page">
+				<a href="#many-agents">The rebuild</a>
+				<a href="#process">My process</a>
+				<a href="#files">Tools and files</a>
+			</nav>
+		</header>
+		<h2 id="many-agents">A week rebuilding Range Support Tool</h2>
+		<p>
+			I help maintain <a href="/projects/range-support-tool">the desktop app</a> our support team uses
+			to troubleshoot driving ranges. When I started on version 3, I had a long list of things the old app could do.
+			I needed a way to keep track of what worked in both versions.
+		</p>
+		<p>
+			I spent the first three and a half hours on research and design. Then I wrote up 52 tasks, one per card.
+			I grouped them into four rounds based on which parts of the app depended on each other.
+			At one point I had 14 agents working in parallel.
+		</p>
+		<AgentChart table>
+			December 10–13, 2026. I pulled the start and end times from the project history. In the last round I was working
+			on code that could change settings at a real driving range, so I reviewed those changes one at a time.
+		</AgentChart>
+		<p>
+			After 64 hours, I had 582 of the 681 features on my original list built and about 6,700 tests passing.
+			Four days later I put a Windows beta on our internal download site.
+		</p>
+		<p>
+			At that point I’d checked only 137 features against the old app. Most of the tests used simulated ranges.
+			Getting a beta out early meant the support team could try their usual workflows while I kept checking the rest.
+		</p>
+		<h2 id="process">How I split up the work</h2>
+		<ol class="steps wide">
+			<li>
+				<div class="spot"><Sprite name="page" /></div>
+				<h3>1. Research the hard parts</h3>
+				<p>
+					For <a href="/projects/ar-tracing-studio">AR Tracing Studio</a>, I gave six agents a question each.
+					How does a TV crew draw the ball’s flight? Which parts could I do with just an iPhone and a radar?
+				</p>
+			</li>
+			<li>
+				<div class="spot"><Sprite name="joe" /><Sprite name="book" /></div>
+				<h3>2. Pick a design</h3>
+				<p>
+					I read through the research, make the calls and write down why. Three weeks later, I want to know why
+					I ruled something out the first time.
+				</p>
+			</li>
+			<li>
+				<div class="spot"><Sprite name="card" /></div>
+				<h3>3. Write the cards</h3>
+				<p>
+					Each card fits on a page. I list what to build, what to read, which folders the agent can change
+					and how I’ll check the result.
+				</p>
+			</li>
+			<li>
+				<div class="spot">
+					<Sprite name="card" scale={2} />
+					<Sprite name="card" scale={2} />
+					<Sprite name="card" scale={2} />
+				</div>
+				<h3>4. Work in parallel</h3>
+				<p>
+					I give each agent its own Git worktree so it can build and run tests independently. If two cards need
+					to change the same files, I put them in different rounds.
+				</p>
+			</li>
+			<li>
+				<div class="spot"><Sprite name="clipboard" /></div>
+				<h3>5. Review and test</h3>
+				<p>
+					I run the same checks locally and in CI. A second agent reviews the changes against the card.
+					For a bug fix, I want to see the test fail when the fix is removed.
+				</p>
+			</li>
+			<li>
+				<div class="spot"><Sprite name="parcel" /></div>
+				<h3>6. Try it in the field</h3>
+				<p>
+					When I tag a release, the pipeline tests, signs and distributes it. I put out 44 releases of
+					<a href="/projects/field-monitor">Field Monitor</a> in two weeks as I worked through issues with the crew.
+				</p>
+			</li>
+		</ol>
+
+		<h2 id="files">What I give an agent</h2>
+		<p>
+			I use Claude Code most often, along with Codex, Antigravity and Cursor. I keep the project notes
+			in Markdown so I can switch tools and still pick up where I left off. I read the same files in Obsidian.
+		</p>
+		<dl class="facts files">
+			<div>
+				<dt><code>AGENTS.md</code></dt>
+				<dd>Project rules. My <code>CLAUDE.md</code> points here too.</dd>
+			</div>
+			<div>
+				<dt><code>docs/00 - Home.md</code></dt>
+				<dd>An index of the documentation. A check fails if a page is missing.</dd>
+			</div>
+			<div>
+				<dt><code>docs/Decision Log.md</code></dt>
+				<dd>What I decided, why and what’s still open.</dd>
+			</div>
+			<div>
+				<dt><code>docs/Rounds.md</code></dt>
+				<dd>What’s finished and which cards are ready to start.</dd>
+			</div>
+			<div>
+				<dt><code>docs/cards/</code></dt>
+				<dd>One file per task. Each ends with what changed, what passed and what still needs testing.</dd>
+			</div>
+			<div>
+				<dt><code>SKILL.md</code></dt>
+				<dd>Instructions for a job I do often, like releasing Range Studio on Mac and Windows.</dd>
+			</div>
+		</dl>
+		<p>
+			I can also connect agents to Blender, Fusion 360, Obsidian, the iOS Simulator and a read-only view of Grafana.
+			From October through December 28, 2026, I used an agent on roughly nine out of ten of my 2,800 commits.
+		</p>
+
+		<h2 id="rules">Where the rules come from</h2>
+		<p>
+			I once deployed Field Monitor by hand while the pipeline was deploying it too. The old build stayed live
+			even though every health check was green. Now I check which build is actually answering requests, and I put
+			that story at the top of my deployment instructions.
+		</p>
+		<p id="mine">
+			I decide when to push code and when to release it. An agent needs my explicit go-ahead to send anything
+			to a real radar or a customer’s site. And when I’m testing a golf tracer, I still need to go outside, film
+			the shot and see how close the line gets to the ball.
+		</p>
+		<p><a href="/projects/ar-tracing-studio">See how the first two shots turned out →</a></p>
+	</div>
+</Layout>
+
+<style>
+	.story > * { margin-inline: auto; }
+	.lead {
+		font-size: 1.25rem;
+		line-height: 1.5;
+	}
+	.steps {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	.steps li {
+		background: var(--surface);
+		box-shadow: var(--shadow);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		overflow: hidden;
+		padding-bottom: 1.25rem;
+		margin: 0;
+	}
+	.spot {
+		display: flex;
+		align-items: flex-end;
+		gap: 0.6rem;
+		height: 3.9rem;
+		padding-left: 1rem;
+		background: var(--wash);
+		border-bottom: 3px solid var(--px-k);
+	}
+	.steps h3 {
+		padding-inline: 1.25rem;
+		margin-top: 1rem;
+	}
+	.steps p {
+		margin-top: 0.4rem;
+		padding-inline: 1.25rem;
+		line-height: 1.5;
+	}
+	.files > div {
+		grid-template-columns: 12.5rem minmax(0, 1fr);
+	}
+	.files dt {
+		font-weight: 400;
+	}
+	@media (max-width: 60rem) {
+		.steps {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 46rem) {
+		.steps {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.files > div {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

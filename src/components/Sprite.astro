@@ -1,0 +1,28 @@
+---
+import { draw, type SpriteName } from '../lib/sprites';
+
+interface Props {
+	name: SpriteName;
+	/** Screen pixels per drawn pixel. Whole numbers keep the edges sharp. */
+	scale?: number;
+	/** Leave empty when the character is only decoration. */
+	label?: string;
+	class?: string;
+	style?: string;
+}
+
+const { name, scale = 3, label, class: className, style = '' } = Astro.props;
+const { width, height, paths, eyes, eyeInk } = draw(name);
+---
+
+<svg
+	class:list={['sprite', className]}
+	style={`--w:${width};--h:${height};--px:${scale}px;${style}`}
+	width={width * scale}
+	height={height * scale}
+	viewBox={`0 0 ${width} ${height}`}
+	role={label ? 'img' : undefined}
+	aria-label={label}
+	aria-hidden={label ? undefined : 'true'}
+	>{paths.map(({ ink, d }) => <path class={ink} d={d} />)}{eyes && <path class={`eyes ${eyeInk}`} d={eyes} />}</svg
+>

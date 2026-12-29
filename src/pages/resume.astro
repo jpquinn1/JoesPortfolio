@@ -1,78 +1,366 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import TechStack from '../components/TechStack.astro';
+import Facts from '../components/Facts.astro';
 import { SOCIALS } from '../consts';
-import '../styles/portfolio-work.css';
+import Layout from '../layouts/Layout.astro';
 
-// Employment, education and leadership details retained from the existing resume.
-// Project emphasis is updated from the November 2026 work inventory. The PDF is
-// explicitly a separate June 2026 snapshot, not a synchronized export of this page.
-const experience = [
-  {
-    company: 'Trackman', location: 'Phoenix, AZ', dates: 'March 2026 – Present',
-    role: 'Operations Engineer — Software Development and Support',
-    bullets: [
-      'Built C++ firmware for Arduino Opta and ESP32-S3 radar power controllers: watchdog and RTC breadcrumbs, MQTT over TLS to Azure IoT Hub, ES256-signed OTA with MCUboot rollback, and Ethernet-to-Wi-Fi failover in about 3 s on the bench. Running in a test environment; field acceptance pending.',
-      'Built the fleet side of the same system: TypeScript Azure Functions, a React operator dashboard, a Python USB commissioning app, Terraform, and canary-first firmware rollouts. Found hardware/software bugs on the bench, such as MQTT packet framing and watchdog-starved TLS sessions, and fixed them.',
-      'Developing AR Tracing Studio, an iOS R&D app that draws radar ball traces over a live ARKit camera with Metal and records HEVC video with per-frame pose and intrinsics; 508 automated tests.',
-      'Built Range Studio, a React/TypeScript and Python desktop app for designing driving ranges and simulating radar coverage, now at v0.1.16 for internal testers. Built a tutorial pipeline that drives the real UI in headless Chrome to produce 125 captioned lesson videos.',
-      'Designed ESP32 radar retrofit enclosures and KiCad mains boards (CadQuery, scripted clearance checks; design stage) and 3D-printed field mounts in Fusion 360.',
-      'Built Grafana-to-Zendesk alert automation on AWS; maintain macOS releases of Range Support Tool 2, including packaging, signing and notarization.',
-    ],
-  },
-  {
-    company: 'PGA TOUR — ShotLink', location: 'Ponte Vedra Beach, FL', dates: 'March 2025 – February 2026',
-    role: 'Technical Support Analyst / Development',
-    bullets: [
-      'Built Raspberry Pi provisioning and fleet tooling around AWS IoT shadows, jobs, and release artifacts, with Python agents and operator interfaces.',
-      'Developed desktop configuration tools for device selection, remote SSH actions, and field-equipment updates.',
-      'Contributed schedule, reporting, device-integration, and deployment changes to shared operations applications.',
-      'Extended radar telemetry and image collection with height mapping, configuration handling, and structured diagnostics; supported live tournament monitoring.',
-    ],
-  },
-  {
-    company: 'PGA TOUR — ShotLink', location: 'On-site (PGA TOUR, USGA, LPGA, Masters)', dates: 'May 2024 – March 2025',
-    role: 'Field Technician',
-    bullets: ['Supported on-site tournament technology and equipment.', 'Troubleshot live production issues through efficient teamwork and clear technical communication.'],
-  },
+// The PDF is this page, printed. After changing the page, open /resume, print it
+// to a PDF and replace the file in public/docs.
+const pdf = '/docs/Joe-Quinn-Resume.pdf';
+
+// Printed links always point to the public site, even when printing from localhost.
+const page = (path: string) => new URL(path, Astro.site).href;
+
+interface Job {
+	company: string;
+	place: string;
+	dates: string;
+	title: string;
+	did: { name?: string; link?: string; text: string }[];
+}
+
+const jobs: Job[] = [
+	{
+		company: 'Trackman',
+		place: 'Phoenix, Arizona',
+		dates: 'March 2026 to present',
+		title: 'Operations Engineer, Software Development and Support',
+		did: [
+			{
+				name: 'Radar Relay',
+				link: '/projects/radar-relay-iot',
+				text: 'Built the C++ firmware, Azure services and React dashboard for restarting radars remotely. Shrinking two buffers raised minimum free memory from 19.5 to 41.5 KB, enough for a signed update to finish on the bench. One controller is at a customer’s range.',
+			},
+			{
+				name: 'Field Monitor',
+				link: '/projects/field-monitor',
+				text: 'Deployed a Python and React app I wrote to help broadcast crews isolate radar, router and Starlink problems. It ran through all four rounds of the 2026 CME Group Tour Championship.',
+			},
+			{
+				name: 'Range Support Tool',
+				link: '/projects/range-support-tool',
+				text: 'Cut the wait to open a range in Range Studio from 9.79 seconds to 0.88 by reusing the map already in memory. I also handle Mac releases for our support team’s desktop app.',
+			},
+			{
+				name: 'Range Studio',
+				link: '/projects/range-studio',
+				text: 'Designed and built a Mac and Windows app for planning radar placement on a 3D driving range. It uses another team’s radar simulation and is in internal beta.',
+			},
+			{
+				name: 'AR Tracing Studio',
+				link: '/projects/ar-tracing-studio',
+				text: 'Built an iPhone prototype with Swift, ARKit and Metal that traces golf shots over live video. After a course test, I measured the gap between the trace and the ball frame by frame.',
+			},
+			{
+				name: 'Field hardware',
+				link: '/projects/field-hardware-cad',
+				text: 'Designed and wired a prototype relay enclosure. I also designed a Starlink mount the crew could attach to borrowed golf carts without drilling into them.',
+			},
+			{
+				name: 'AI coding',
+				link: '/ai-coding',
+				text: 'Planned and tested a rewrite of Range Support Tool with up to 14 coding agents working in parallel. I released the first internal Windows beta in seven days.',
+			},
+		],
+	},
+	{
+		company: 'PGA TOUR ShotLink',
+		place: 'Ponte Vedra Beach, Florida',
+		dates: 'March 2025 to February 2026',
+		title: 'Technical Support Analyst, Development',
+		did: [
+			{
+				name: 'Raspberry Pi fleet',
+				link: '/projects/iot-edge-fleet-tooling',
+				text: 'Built tools for device setup and remote updates using AWS IoT and MQTT.',
+			},
+			{ text: 'Wrote desktop tools to run commands and install updates on field equipment over SSH.' },
+			{ text: 'Added scheduling, reporting and deployment features to the team’s operations apps.' },
+			{ text: 'Monitored live tournaments and added height maps and diagnostics to our radar data collection tools.' },
+		],
+	},
+	{
+		company: 'PGA TOUR ShotLink',
+		place: 'Tournament sites',
+		dates: 'May 2024 to March 2025',
+		title: 'Field Technician',
+		did: [
+			{ text: 'Set up and fixed equipment at PGA TOUR, USGA and LPGA events and the Masters.' },
+		],
+	},
 ];
-const selected = [
-  { title: 'Radar Relay IoT', href: '/projects/radar-relay-iot', detail: 'C++ firmware · Signed OTA · Azure IoT' },
-  { title: 'AR Tracing Studio', href: '/projects/ar-tracing-studio', detail: 'Swift · ARKit · Metal · HEVC capture' },
-  { title: 'Range Studio', href: '/projects/range-studio', detail: 'Desktop · Geospatial & 3D · Simulation' },
-  { title: 'Field hardware', href: '/projects/field-hardware-cad', detail: 'CadQuery · KiCad · Fusion 360' },
-  { title: 'Raspberry Pi fleet', href: '/projects/iot-edge-fleet-tooling', detail: 'AWS IoT · MQTT · S3 updates' },
-];
-const coursework = 'Algorithms, Computer Networking, Network Security, Software Engineering, Systems, Computer Vision, Wireless Networks, Capstone: Knowledge Base Systems / RAG, Digital Logic Design, Process Engineering for Manufacturing Operations';
 ---
 
-<Layout title="Resume — Joe Quinn" description="Joe Quinn's experience in software, connected field systems, cloud integrations and engineering tools.">
-  <article class="work-section">
-    <div class="flex flex-wrap items-center justify-between gap-4"><a href="/about" class="work-back-link">← About my experience</a><a href={SOCIALS.resumePdf} download class="work-text-link">June 2026 PDF <span aria-hidden="true">↓</span></a></div>
-    <header class="work-page-header !px-0 !pt-10">
-      <p class="section-label">Resume / November 2026</p>
-      <h1>Joseph Quinn</h1>
-      <p>Software for devices, cameras &amp; field systems.</p>
-      <p class="resume-summary">Operations engineer and Computer Science &amp; Engineering graduate (Ohio State, 2024). I write software where hardware meets the field: embedded firmware and device fleets, camera and AR tracing, and engineering desktop tools. I debug on the bench and install on site.</p>
-      <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-muted">
-        <a href={SOCIALS.email} class="hover:text-accent">{SOCIALS.email.replace('mailto:', '')}</a>
-        <a href={SOCIALS.linkedin} target="_blank" rel="noopener noreferrer" class="hover:text-accent">LinkedIn ↗</a>
-        <a href={SOCIALS.github} target="_blank" rel="noopener noreferrer" class="hover:text-accent">GitHub ↗</a>
-      </div>
-    </header>
+<Layout
+	title="Résumé"
+	description="Joe Quinn’s engineering experience at Trackman and PGA TOUR ShotLink, from embedded firmware to the software crews use at golf tournaments."
+>
+	<article class="resume">
+		<header>
+			<h1>Joe Quinn</h1>
+			<p class="summary">
+				I started as a field technician at PGA TOUR events. At Trackman, I build embedded software, cloud services
+				and apps for the crews who run golf radars at tournaments and driving ranges.
+			</p>
+			<p class="small contact">
+				<a href={`mailto:${SOCIALS.email}`}>{SOCIALS.email}</a>
+				<a href={SOCIALS.linkedin}>linkedin.com/in/joepquinn</a>
+				<a href={SOCIALS.github}>github.com/jpquinn1</a>
+				<a class="paper-only" href={page('/')}>joequinn.dev</a>
+			</p>
+			<a class="button no-print" href={pdf} download>
+				<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+					<path d="M10 2v11m-4.5-4.5L10 13l4.5-4.5M3 13v4h14v-4" />
+				</svg>
+				Download PDF
+			</a>
+		</header>
 
-    <section class="resume-section" aria-labelledby="resume-tools"><h2 id="resume-tools" class="section-label">Core toolkit</h2><TechStack tools={['cpp', 'python', 'swift', 'typescript', 'react', 'azure', 'aws', 'mqtt', 'terraform', 'docker', 'git']} /><p class="mt-5 max-w-3xl text-sm leading-relaxed text-muted">C++ firmware (Arduino Opta, ESP32 / ESP-IDF) · MQTT, device provisioning &amp; signed OTA · ARKit, Metal &amp; AVFoundation · Camera calibration · Python tools · CadQuery, KiCad &amp; Fusion 360 · CI and cross-platform packaging</p></section>
+		<section>
+			<h2>Experience</h2>
+			{
+				jobs.map((job) => (
+					<div class="job">
+						<h3>{job.title}</h3>
+						<p class="small where">
+							<span>
+								{job.company}, {job.place}
+							</span>
+							<span>{job.dates}</span>
+						</p>
+						<ul>
+							{job.did.map(({ name, link, text }) => (
+								<li>
+									{name && link && (
+										<>
+											<a class="name no-print" href={link}>{name}.</a>
+											<a class="name paper-only" href={page(link)}>{name}.</a>{' '}
+										</>
+									)}
+									{text}
+								</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+			<a class="more no-print" href="/projects">See all projects <span aria-hidden="true">→</span></a>
+		</section>
 
-    <section class="resume-section" aria-labelledby="resume-experience"><h2 id="resume-experience" class="section-label">Professional experience</h2><div class="experience-timeline">{experience.map((job) => <div class="experience-job"><div><p class="experience-job-date">{job.dates}</p><p class="mt-2 text-xs text-faint">{job.location}</p></div><div><h3>{job.company}</h3><p class="experience-job-role">{job.role}</p><ul>{job.bullets.map((bullet) => <li>{bullet}</li>)}</ul></div></div>)}</div></section>
+		<div class="details">
+			<section>
+				<h2>Skills</h2>
+				<Facts
+					facts={[
+						['Languages', 'C++, Python, TypeScript, Swift, SQL'],
+						['Devices', 'Arduino Opta, ESP32, Raspberry Pi, MQTT, signed over-the-air updates'],
+						['Apps', 'React, SwiftUI, ARKit, Metal, AVFoundation, camera calibration'],
+						['Cloud', 'Azure, AWS, FastAPI, PostgreSQL, Docker, Terraform, Grafana'],
+						['Hardware', 'Fusion 360, CadQuery, KiCad, 3D printing'],
+						['AI coding', 'Claude Code, Codex, MCP, Markdown rules and skills, parallel Git worktrees'],
+					]}
+				/>
+			</section>
 
-    <section class="resume-section" aria-labelledby="resume-projects"><h2 id="resume-projects" class="section-label">Selected professional work</h2><div class="resume-links">{selected.map((project) => <a href={project.href}>{project.title} ↗<span>{project.detail}</span></a>)}</div></section>
+			<section>
+				<h2>Education</h2>
+				<h3>B.S. in Computer Science and Engineering</h3>
+				<p class="small where">
+					<span>The Ohio State University, Columbus, Ohio</span>
+					<span>May 2024</span>
+				</p>
+				<p>
+					GPA 3.6. I studied computer vision, networking and digital logic design. My capstone focused on knowledge
+					bases with retrieval-augmented generation.
+				</p>
+			</section>
 
-    <section class="resume-section" aria-labelledby="resume-personal"><h2 id="resume-personal" class="section-label">Personal projects</h2><p class="text-sm leading-relaxed text-muted">Application tracking with versioned resumes and analytics, self-hosted tools, and music automation. <a href="/projects#personal" class="text-accent hover:underline">Explore personal work →</a></p></section>
-
-    <section class="resume-section" aria-labelledby="resume-education"><h2 id="resume-education" class="section-label">Education</h2><div class="resume-education"><h3>B.S., Computer Science and Engineering</h3><p>The Ohio State University — Columbus, OH<br />Graduated May 2024 · GPA: 3.6</p><details class="mt-5"><summary class="cursor-pointer font-mono text-xs text-accent">Relevant coursework</summary><p>{coursework}</p></details></div></section>
-
-    <section class="resume-section" aria-labelledby="resume-leadership"><h2 id="resume-leadership" class="section-label">Leadership development</h2><div class="grid gap-5 sm:grid-cols-2"><div><h3 class="font-medium">ROTC</h3><p class="mt-2 text-sm leading-relaxed text-muted">Leadership, teamwork, and goal setting.<br />August 2019 – May 2020 · 2 semesters</p></div><div><h3 class="font-medium">Eagle Scout Project</h3><p class="mt-2 text-sm leading-relaxed text-muted">E-waste collection and promotion of responsible electronics disposal.</p></div></div></section>
-
-    <footer class="mt-14 border-t border-border pt-7"><a href={SOCIALS.resumePdf} download class="work-text-link">Download June 2026 resume <span aria-hidden="true">↓</span></a><p class="resume-archive-note">The downloadable PDF is an earlier snapshot. This page includes more recent project work.</p></footer>
-  </article>
+			<section>
+				<h2>Leadership</h2>
+				<ul>
+					<li>Eagle Scout. I organized an electronics collection and taught people how to recycle their old devices.</li>
+					<li>ROTC, August 2019 to May 2020.</li>
+				</ul>
+			</section>
+		</div>
+	</article>
 </Layout>
+
+<style>
+	.contact,
+	.where {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+	}
+	.where {
+		justify-content: space-between;
+		color: var(--quiet);
+		margin-top: 0.35rem;
+	}
+	.where + ul,
+	.where + p {
+		margin-top: 0.75rem;
+	}
+	.name {
+		font-weight: 600;
+	}
+	.resume :global(.facts) {
+		border: 0;
+	}
+
+	@media screen {
+		.paper-only {
+			display: none;
+		}
+		.resume {
+			--inset: clamp(1.25rem, 4vw, 2.5rem);
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(16rem, 30%);
+			gap: var(--inset);
+			margin-top: 3rem;
+			padding: 0 var(--inset) var(--inset);
+			background: var(--surface);
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			box-shadow: var(--shadow);
+		}
+		header {
+			grid-column: 1 / -1;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 1rem 2rem;
+			align-items: center;
+			margin-inline: calc(-1 * var(--inset));
+			padding: var(--inset);
+			border-radius: var(--radius) var(--radius) 0 0;
+			background: var(--wash);
+			border-bottom: 1px solid var(--line);
+		}
+		.summary {
+			max-width: 41rem;
+			font-size: 1.2rem;
+			line-height: 1.5;
+		}
+		.contact {
+			grid-column: 1 / -1;
+		}
+		.button {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		section h2 {
+			font-size: 1.45rem;
+			margin-bottom: 1.3rem;
+			padding-bottom: 0.6rem;
+			border-bottom: 2px solid var(--green);
+		}
+		.job + .job,
+		.details section + section,
+		.more {
+			margin-top: 2rem;
+		}
+		li + li {
+			margin-top: 0.7em;
+		}
+		.details {
+			font-size: 1.03rem;
+		}
+		.details :global(.facts > div) {
+			grid-template-columns: 1fr;
+			padding-block: 0.8rem;
+		}
+		.details :global(.facts > div:first-child) {
+			padding-top: 0;
+		}
+	}
+	@media screen and (max-width: 55rem) {
+		.resume {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: 1.5rem;
+			row-gap: 2rem;
+		}
+		header {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.summary {
+			font-size: 1.1rem;
+		}
+	}
+	@media print {
+		@page {
+			size: letter;
+			margin: 0.45in 0.65in;
+		}
+		:global(body) {
+			background: white;
+			color: #15231f;
+			--quiet: #394c45;
+		}
+		:global(main.wrap) {
+			width: 100%;
+		}
+		.resume {
+			font-size: 9.65pt;
+			line-height: 1.3;
+		}
+		.resume :global(.small),
+		.resume :global(.facts) {
+			font-size: 9pt;
+			line-height: 1.34;
+		}
+		h1 {
+			font-size: 20pt;
+		}
+		h2 {
+			color: #125c49;
+			font-size: 11.5pt;
+			margin-bottom: 0.35rem;
+			padding-bottom: 0.12rem;
+			border-bottom: 1px solid;
+		}
+		h3 {
+			font-size: 10.5pt;
+		}
+		header p {
+			margin-top: 0.35rem;
+		}
+		li + li {
+			margin-top: 0.12rem;
+		}
+		section {
+			margin-top: 0.75rem;
+		}
+		section :global(.facts > div) {
+			padding: 0.08rem 0;
+			border: 0;
+		}
+		.where {
+			margin-top: 0.2rem;
+		}
+		.where + ul,
+		.where + p {
+			margin-top: 0.25rem;
+		}
+		.job + .job {
+			margin-top: 0.55rem;
+		}
+		h2,
+		h3,
+		.where {
+			break-after: avoid;
+		}
+		li {
+			break-inside: avoid;
+		}
+		a {
+			color: inherit;
+			text-decoration: none;
+		}
+		.name {
+			text-decoration: underline;
+			text-decoration-color: #aaa;
+		}
+	}
+</style>

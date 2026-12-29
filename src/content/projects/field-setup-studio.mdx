@@ -1,0 +1,77 @@
+---
+title: "Field Setup Studio"
+description: "I replaced our shared setup note with an iPhone app that records radar positions, photos and measurements, even without cell service."
+category: "professional"
+sprite: "arrow"
+role: "Design, code and deployment"
+when: "November 2026"
+status: "Used on three crew phones at the CME Group Tour Championship"
+built: "Swift, SwiftUI, SQLite, Python, FastAPI, PostgreSQL, React, Azure"
+state: "Used at a tournament"
+image: "../../assets/work/field-setup-studio/viewer.webp"
+imageAlt: "Web page with a card for each tee, showing position numbers, two distances and a photo with a red and a yellow arrow"
+order: 9
+updated: 2026-11-22
+---
+
+import hole from '../../assets/work/field-setup-studio/hole-15-ref-op.jpg';
+import event from '../../assets/work/field-setup-studio/event.webp';
+import station from '../../assets/work/field-setup-studio/station.webp';
+import keypad from '../../assets/work/field-setup-studio/keypad.webp';
+import viewer from '../../assets/work/field-setup-studio/viewer.webp';
+
+Before every round, we measure where each radar is set up and which way it's pointing. We used to type everything into a shared note, add the photos and have someone in the studio enter the numbers on the broadcast server.
+
+At the CME Group Tour Championship, I used the app to record the final round's setup on holes 8 through 17.
+
+<Figure max={26} eager src={hole} alt="View down a golf hole from the tee. A red arrow labeled Ref 454 and a yellow arrow labeled Op 337 point at two spots near a building in the distance.">
+	Hole 15 at the CME Group Tour Championship. The red arrow marks a point 454 meters away, and the yellow one a point at 337.
+</Figure>
+
+## Two arrows and a rangefinder
+
+We use the radar's camera and a laser rangefinder to work out which way it's pointing. At each tee, we take a photo, mark two landmarks with arrows and enter the distance to each one.
+
+<div class="phones">
+	<Figure max={19} src={event} alt="iPhone screen for a tournament round with 4 of 9 stations captured, a large orange button for the next one, 13T, and a list of finished stations with their numbers">
+		How far along the round is, and where to go next.
+	</Figure>
+	<Figure max={19} src={station} alt="iPhone screen for station 13T with buttons for camera, library and radar, and empty fields that show the previous round's values underneath">
+		One tee. The last round's value sits under each field.
+	</Figure>
+	<Figure max={19} src={keypad} alt="iPhone screen with large number keys and a line saying the value is in meters and usually between minus 25 and minus 2">
+		Big keys, with the usual range for the number you're typing.
+	</Figure>
+</div>
+
+These are demo screens. I used distances from a tournament setup note with sample names and photos.
+
+## From the course to the studio
+
+I save each measurement and photo on the phone first. Once there's a signal the app sends them to the studio, where a web page puts each tee's numbers next to its photo. If we correct a measurement after someone has entered it on the broadcast server, the page flags it for them.
+
+<Figure wide src={viewer} alt="Web page listing tees 7, 9 and 10. Each has its position numbers, two distances and a drawn photo with arrows. Tee 7 has a yellow warning that Y changed on the phone after it was entered.">
+	The studio's view. On tee 7 a value changed after it was entered, so the page asks for it again.
+</Figure>
+
+The person in the studio still makes the final entry. The app has no way to write to the broadcast server.
+
+## Starting before the studio is ready
+
+One morning the crew was out measuring before the server was on. Without a tournament loaded, there was nowhere to save the work. I added a way to start a temporary event on the phone and move the data over later. The transfer preserves existing entries and only offers to delete the local copy once the server has everything.
+
+On November 17, the server was still showing the previous week's tournament. The new setup picked up the wrong name, so I added a check that the two event names match.
+
+## Testing the app
+
+Some tests failed intermittently on the build machine. I traced it to an iPhone simulator that took more than seven minutes to start for the first time. Starting it in advance took one group of tests from 261 seconds to 0.8.
+
+Our route planner for driving between tees was already in TypeScript. I reused that code on the phone to avoid maintaining a second version in Swift. I compare 60 routes to make sure the phone and web app agree.
+
+## What still needs work
+
+I still install the app by cable. It isn't on TestFlight or the App Store, and the server runs in a test environment. I haven't tested reading measurements directly from a radar yet.
+
+I have 705 tests for the app, 506 for the server and 113 for the web page. During the same tournament I also ran [Field Monitor](/projects/field-monitor) to check the equipment during play.
+
+<p class="small quiet">TRACKMAN® and the Tracer Logo are registered trademarks of Trackman A/S.</p>

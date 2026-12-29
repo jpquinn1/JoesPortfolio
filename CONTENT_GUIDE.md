@@ -1,360 +1,223 @@
-# Content & Editing Guide
+# Content and editing guide
 
-A practical guide to how this website is built and **where to go to change things** —
-text, photos, projects, and blog posts. No deep web-dev knowledge required; most
-edits are "open this file, change this text, save."
+How this website is put together and where to go to change things. Most edits are
+"open this file, change this text, save."
 
----
+## 1. How it works
 
-## 1. The 30-second mental model
+This is an [Astro](https://docs.astro.build) site. Every page is built ahead of time
+into plain HTML, so there's no server and very little JavaScript.
 
-This is an [**Astro**](https://docs.astro.build) site. A few ideas explain almost everything:
+- **Pages** are files in `src/pages/`. The file's place decides its address:
+  `src/pages/resume.astro` becomes `/resume`.
+- **Components** in `src/components/` are the parts that pages share.
+- **Projects** are one file each in `src/content/projects/`. The site builds a page
+  for every file and adds it to the Work page.
+- **Styles** are ordinary CSS in `src/styles/site.css`.
 
-- **Pages** = files in `src/pages/`. A file's location becomes its URL.
-  `src/pages/resume.astro` → `/resume`. `src/pages/life.astro` → `/life`.
-- **Components** = reusable chunks of a page (the nav bar, the hero, a project card),
-  living in `src/components/`. Pages stitch components together.
-- **Layouts** = the shared page shell (nav + footer + `<head>`), in `src/layouts/`.
-- **Content collections** = folders of Markdown files that become pages automatically.
-  This is how **projects** and **blog posts** work — you write a `.md`/`.mdx` file,
-  the site builds the page for you.
-- **Styling** = [Tailwind](https://tailwindcss.com) utility classes in the markup,
-  plus a small set of custom colors/classes defined in `src/styles/global.css`.
+Pictures go in `src/assets/`. Astro makes smaller copies in the right sizes and
+formats. Files in `public/` are copied as they are, so only put things there that
+need a fixed address, like the résumé PDF.
 
-Two places to put images, and the difference matters:
+## 2. Where things are
 
-| Folder | When to use | How it's used |
-| --- | --- | --- |
-| `src/assets/…` | Most images (photos, project shots, blog heroes) | Astro **optimizes** them (resizes, converts to WebP, lazy-loads). Referenced by `import` or `import.meta.glob`. |
-| `public/…` | Files you want served **as-is** (PDF resume, the headshot, favicon, raw videos) | Served at the literal path, e.g. `public/docs/resume.pdf` → `/docs/resume.pdf`. No optimization. |
+| To change | Open |
+| --- | --- |
+| Name, search description, email and profile links | `src/consts.ts` |
+| Home page text, and which projects it shows | `src/pages/index.astro` |
+| Shot replay, radar measurements and trajectory | `src/components/TeeShot.astro` and `src/lib/shot-7.json` |
+| Sky, seasons and snowfall | `src/components/Sky.astro` |
+| Golf course and ski slope | `src/components/Desert.astro` and `src/assets/course.svg` |
+| Project search suggestions | `src/pages/projects/index.astro` |
+| About page | `src/pages/about.astro` |
+| AI coding page | `src/pages/ai-coding.astro` (section 9) |
+| Company logos and the line under each | `src/components/Companies.astro` |
+| Résumé | `src/pages/resume.astro`, then make a new PDF (section 7) |
+| A project | its file in `src/content/projects/` |
+| Photo captions, order and favorites | `src/data/photos.ts` |
+| Menu | `src/components/Masthead.astro` |
+| Footer | `src/components/SiteFooter.astro` |
+| Colors and spacing | `src/styles/site.css`, with the colors at the top |
+| Fonts | `astro.config.mjs` |
+| Pixel characters | `src/lib/sprites.ts` |
+| The 3D hike | `src/components/SummitSplat.astro` |
+| Browser icons | `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` in `public/` |
+| The picture people see when the site is shared | `public/card.png`, 1200 × 630 |
 
----
-
-## 2. Project structure
-
-```text
-JoesPortfolio/
-├── astro.config.mjs          # Astro config: integrations, fonts (rarely edited)
-├── CONTENT_GUIDE.md          # ← this file
-├── public/                   # Served as-is (no optimization)
-│   ├── docs/                 #   the downloadable resume PDF
-│   ├── images/               #   headshot, etc.
-│   └── projects/             #   project videos + raw images used in case studies
-└── src/
-    ├── consts.ts             # Site title, description, social links  ← EDIT FOR GLOBAL INFO
-    ├── content.config.ts     # Defines the "shape" of projects + blog posts
-    ├── styles/global.css     # Colors, fonts, reusable .card/.tag/.section-label, prose
-    ├── assets/               # Optimized images (project shots, blog heroes…)
-    │   └── personal/         #   ← LIFE PAGE PHOTOS/VIDEOS — one folder per trip/year
-    │       ├── 2024/         #     each subfolder becomes a gallery section
-    │       └── seattle-2025/ #     (photos + videos live together here)
-    ├── components/
-    │   ├── Nav.astro         # Top navigation bar  ← EDIT TO ADD/REMOVE NAV LINKS
-    │   ├── SiteFooter.astro  # Footer
-    │   └── sections/         # Homepage sections (Hero, About, Focus, Projects, Contact)
-    ├── content/
-    │   ├── projects/         # One .mdx file per project case study
-    │   ├── journal/          #   ← LIFE PAGE BLOG POSTS go here
-    │   └── blog/             #   (legacy Astro-template blog at /blog)
-    ├── layouts/
-    │   └── Layout.astro      # Main page shell (nav + footer) used by most pages
-    └── pages/                # Each file = a route/URL
-        ├── index.astro       #   /         (homepage)
-        ├── resume.astro      #   /resume
-        ├── life.astro        #   /life     ← LIFE PAGE
-        ├── life/[...slug].astro     # builds a page for each journal post
-        └── projects/[...slug].astro # builds a page for each project
-```
-
----
-
-## 3. Running the site locally
-
-From the project root:
+## 3. Working on it
 
 ```bash
-npm install        # first time only
-npm run dev        # start the local server → http://localhost:4321
+npm ci               # the first time
+npm run dev -- --background  # http://localhost:4321, updates when you save
+npm run check        # builds everything and checks it, the same as before a deploy
 ```
 
-The site **hot-reloads**: save a file and the browser updates automatically. To stop,
-press `Ctrl+C` in the terminal, or use `astro dev stop` if you started it in background mode.
+`npm run check` stops if a link is broken, a picture has no description, two pages
+have the same title, a page loads too much JavaScript, or a photo still says where
+it was taken. It says which page it is and what's wrong.
 
-To check everything still builds before deploying:
+## 4. Projects
 
-```bash
-npm run build      # production build into dist/ (catches errors)
-```
+### Add one
 
-> **Tip:** Only run **one** dev server at a time. If pages look stale, you may have
-> several old servers running on different ports (4321, 4322, …). Stop them all and
-> start one fresh.
+1. Make a file such as `src/content/projects/my-project.mdx`. The name becomes the
+   address: `/projects/my-project`.
+2. Put the pictures in `src/assets/work/my-project/`.
+3. Start the file like this. Every field is needed, and the build says so if one is
+   missing.
 
+```mdx
+---
+title: "My Project"
+description: "One or two plain sentences. They open the page and appear in lists."
+category: "professional"            # or "personal"
+sprite: "tablet"                    # a character from src/lib/sprites.ts
+role: "Design and code"
+when: "January and February 2027"
+status: "Prototype. Only I have used it"
+built: "Python, FastAPI, React"
+state: "Prototype"                  # two or three words for the Work page
+image: "../../assets/work/my-project/main.webp"
+imageAlt: "What the picture shows, for people who can't see it"
+order: 6                            # lower numbers come first
+updated: 2027-02-15
 ---
 
-## 4. The Life page
+import main from '../../assets/work/my-project/main.webp';
 
-The Life page (`/life`) has two parts: a **photo gallery** and a **writing/blog** section.
-The page file is `src/pages/life.astro` and it's heavily commented.
+What it's for, in a few sentences.
 
-The gallery is **folder-driven**: every subfolder inside `src/assets/personal/`
-becomes its own section on the page (a trip or a year). Each photo is **clickable**
-to open a full-screen, zoomed-in view (the "lightbox") with left/right arrows and
-keyboard navigation (`←` `→` to move, `Esc` to close). Sections are **collapsible**
-with a sticky header so you can quickly jump between groupings.
+<Figure wide eager src={main} alt="What the picture shows">
+	The caption. The number is added for you.
+</Figure>
 
-### 4a. Add more photos
-
-1. Drop your image files into a folder under **`src/assets/personal/`**. Use the
-   existing `2024/` folder, or make a new one (see "Add a trip" below).
-   Supported: `.jpeg .jpg .png .webp .avif`.
-2. That's it. Every image in any subfolder is picked up automatically, optimized, and
-   shown under that folder's section. No code change needed to simply add photos.
-
-The page grabs them with this line (no need to list files by hand):
-
-```ts
-const photoModules = import.meta.glob(
-  '../assets/personal/**/*.{jpeg,jpg,png,webp,avif}',
-  { eager: true },
-);
+## How it works
 ```
 
-### 4b. Add a trip (a new photo group)
+To take a project off the site, delete its file. If the home page shows it, the
+build tells you to change the list in `src/pages/index.astro` too.
 
-1. Create a folder, e.g. **`src/assets/personal/patagonia-2025/`**, and drop the
-   photos (and/or videos) in. It immediately appears as its own collapsible section,
-   titled with the folder name.
-2. **(Optional but recommended)** give it a nice title, a subtitle, and control where
-   it appears by adding one entry to the `GROUP_META` map near the top of
-   `src/pages/life.astro`. Keys are the **exact folder name**:
+### Pictures and videos
 
-```ts
-const GROUP_META = {
-  '2024': { title: '2024', order: 100 },
-  'patagonia-2025': {
-    title: 'Patagonia',
-    subtitle: 'Argentina · March 2025',  // optional small line in the header
-    order: 1,                            // lower number = section appears first
-  },
-};
-```
+| Write | To get |
+| --- | --- |
+| `<Figure src={picture} alt="…">` | a picture as wide as the text |
+| `<Figure wide src={picture} alt="…">` | as wide as the page |
+| `<Figure max={19} src={picture} alt="…">` | at most 19rem wide, for phone screens |
+| `<Clip src={video} poster={still} label="…">` | a video with a still picture |
+| `<div class="phones">` around several figures | phone screens in a row |
+| `<div class="side-by-side">` around two figures | two pictures next to each other |
 
-- `title` → the heading shown above the gallery (defaults to the folder name).
-- `subtitle` → smaller line under the title; great for "Location · Month Year".
-- `order` → lower numbers appear first. Unlisted folders default to `50`.
-
-### 4c. Add a video to a trip
-
-Videos live in the **same trip folders** as photos and show up inline with a play
-badge; clicking opens them full-screen with playback controls.
-
-1. Drop the file into a trip folder, e.g. `src/assets/personal/seattle-2025/`.
-   Supported: `.mp4 .webm .mov .m4v`.
-2. **Use `.mp4` (H.264 video + AAC audio) whenever possible** — it's the format that
-   plays reliably across all browsers. iPhone `.mov` files often *won't* play in
-   Firefox, so convert them first.
-
-**Converting a `.mov` (or anything) to web-friendly `.mp4`:** this uses
-[`ffmpeg`](https://ffmpeg.org) (install once with `brew install ffmpeg`).
+Clicking a picture opens a large version. A video only downloads when someone
+presses play. Keep it to a few megabytes:
 
 ```bash
-# If the video is already H.264 + AAC (most iPhone clips), this is a fast,
-# lossless container swap — no quality loss, no re-encoding:
-ffmpeg -i input.mov -c copy -movflags +faststart output.mp4
-
-# If that errors about codecs, re-encode instead (slower, slight quality change):
-ffmpeg -i input.mov -c:v libx264 -crf 20 -c:a aac -movflags +faststart output.mp4
+ffmpeg -i input.mov -vf "scale=-2:1080,fps=30" -c:v libx264 -crf 25 -c:a aac -movflags +faststart output.mp4
 ```
 
-Then delete the original `.mov` and keep only the `.mp4` in the folder. The
-`+faststart` flag lets the video start playing before it's fully downloaded.
+### What the pages have in common
 
-> **Tip:** unlike photos, videos are **not** auto-optimized/compressed by the site —
-> they're served as-is. Keep clips short and reasonably sized.
+They say what my part was, what state the project is in, and what hasn't been
+tested. Captions say when the data in a picture is made up. Before adding a picture
+from work, look for names, addresses, serial numbers, access codes and locations.
 
-### 4d. Give a photo or video a date or description (optional)
+## 5. Pixel characters
 
-By default a photo or video shows no caption. To add a date and/or description (shown
-on hover/focus, and as the caption in the zoomed-in lightbox), edit the `PHOTO_META`
-map near the top of `src/pages/life.astro`. Keys are the **exact file names** (works
-for both images and videos):
+Each character in `src/lib/sprites.ts` is drawn with letters, one letter per pixel.
+The list at the top of the file says which letter is which color. Copy one, change
+its name and draw over it. The eyes have their own letter so that they can blink.
 
-```ts
-const PHOTO_META = {
-  'DSC01046.jpeg':       { date: 'June 2024', description: 'Sunrise over the bay.' },
-  'IMG_3579.jpeg':       { date: 'Aug 2024',  description: 'Backpacking trip.' },
-  'z-fishtosspikes.mp4': { date: 'June 2025', description: 'Fish toss at Pike Place.' },
-};
+```astro
+<Sprite name="cactus" scale={3} />
 ```
 
-- `date` → shown in the small badge that appears on hover/focus. Any text works
-  (`"2024"`, `"June 2024"`, `"06/2024"`).
-- `description` → used as the alt text **and** shown as a caption on hover/focus and
-  in the lightbox.
-- Anything you leave out is simply omitted, so the live site never shows empty
-  placeholder text.
+Put characters inside `<div class="ground">` and they stand on a line.
 
-> **Ordering within a section:** photos and videos are sorted by file name. To force an
-> order, prefix file names with numbers (`01-…`, `02-…`) or a letter (e.g. `z-…` pushes
-> an item to the end).
+The homepage uses the visitor’s calendar to show winter from December through
+February. Click the sun or moon to preview the other season. The skier moves
+between the ridge in `course.svg` and the bank in `Desert.astro`. If you change
+the slope, adjust the `downhill` keyframes to match. The pause button stops the
+scenery independently of the shot replay.
 
-### 4e. Add a blog post
+The shot repeats every 8.5 seconds, including a short rest at the pin. With
+reduced motion enabled, it waits for a click and plays once. The apex label
+uses the first sample at the maximum recorded height and shows the horizontal
+distance from the tee. Playback interpolates by time and dragging along the
+arc interpolates by distance. If you replace the recording, update the metrics from the video
+readout too. The rounded coordinates alone won’t give you the exact carry.
 
-Blog posts are Markdown/MDX files in **`src/content/journal/`**. Until you add one, the
-"Writing" section is **completely hidden** (no empty placeholder).
+## 6. Life page
 
-1. Create a file like `src/content/journal/weekend-in-the-mountains.md`
-   (the file name becomes the URL: `/life/weekend-in-the-mountains`).
-2. Start it with this "frontmatter" block, then write the post below it in Markdown:
+**Add photos.** Put them in a folder inside `src/assets/personal/`. They appear on
+the page by themselves, in order of file name.
+
+**Add a trip.** Make a new folder there, such as `patagonia-2027`, and give it a
+title in `GROUPS` in `src/data/photos.ts`.
+
+**Add captions.** Add a line per photo to `CAPTIONS` in the same file. Until then
+the photo is only described as "Photo from Patagonia", and the build reminds you.
+
+**Change the favorites.** Edit `FAVORITES` in the same file.
+
+**Add a video.** Use an `.mp4` in the trip's folder. In `src/assets/video-previews/`,
+put a `.jpg` with the same name for the picture on the page and, if the video is
+large, a smaller `.mp4` to play.
+
+"Save or share" gives people the original file. If a photo has a location in it, the
+site makes a copy without one and gives out that instead. It doesn't do this for
+videos, so check those yourself.
+
+**Write something.** Add a Markdown file to `src/content/journal/`, for example
+`weekend-in-the-mountains.md`. The Life page gets a Writing section as soon as
+there's one post, and the post gets its own page at `/life/weekend-in-the-mountains`.
 
 ```markdown
 ---
 title: A weekend in the mountains
-description: Notes and photos from a trip off the grid.
-pubDate: 2024-06-15
-# updatedDate: 2024-07-01        # optional
-# heroImage: ./weekend-hero.jpg  # optional cover image, see note
+description: Notes and photos from a trip.
+pubDate: 2027-06-15
+heroImage: ./weekend.jpg    # optional, next to this file
+heroAlt: What the picture shows
 ---
 
-## How it started
-
-Write your post here. Normal Markdown works: **bold**, _italics_, lists,
-[links](https://example.com), images, headings, etc.
-
-- A bullet
-- Another bullet
+Write the post here.
 ```
 
-**Required fields:** `title`, `description`, `pubDate` (date format `YYYY-MM-DD`).
-**Optional:** `updatedDate`, `heroImage`.
+## 7. Résumé PDF
 
-**Hero image:** put the image file in the **same folder** as the post
-(`src/content/journal/`) and reference it with a relative path like
-`heroImage: ./weekend-hero.jpg`. Astro optimizes it automatically.
+The PDF is the résumé page, printed. After changing the page:
 
-Once the file is saved, the post appears as a card in the Writing section, and its own
-page is generated at `/life/<filename>`. Posts are sorted newest-first by `pubDate`.
+1. Open `/resume` in Chrome and print it (⌘P).
+2. Choose "Save as PDF" and turn off "Headers and footers". It should be one page.
+3. Save it over `public/docs/Joe-Quinn-Resume.pdf`.
 
----
+## 8. The 3D hike
 
-## 5. Other common edits
+The scene is a Gaussian splat in two files, `src/assets/splat/summit-0.bin` and
+`summit-1.bin`, with a picture of the distant mountains and one of the sky.
+The preview and trail map appear right away. The model downloads when someone
+chooses **Explore in 3D**. In `src/scripts/splat/`, `viewer.ts` draws it and
+`worker.ts` unpacks and sorts it. `route.ts` uses the 141 camera positions in
+`trail.json` for both the map and the walk. The orange path uses estimated
+ground clearances in `viewer.ts` that are specific to this recording.
 
-### Global info — name, tagline, social links, resume
+The viewer uses the smaller V1 splat with a photographic horizon. The training
+notes and totals are in `src/content/projects/summit-splat.mdx`. The three
+images in `SummitComparison.astro` show the same crop of one test view from
+the two models and the video. Replace them together to keep the views aligned.
 
-Edit **`src/consts.ts`**. This drives the page titles, meta description, footer, and the
-GitHub/LinkedIn/email/resume links across the whole site.
+## 9. The AI coding page
 
-```ts
-export const SITE_TITLE = 'Joe Quinn';
-export const SITE_DESCRIPTION = '…';
-export const SITE_TAGLINE = 'Operations Engineer · Technical Systems Builder';
-export const SOCIALS = {
-  github: 'https://github.com/jpquinn1',
-  linkedin: 'https://www.linkedin.com/in/joepquinn',
-  email: 'mailto:joepaquinn@gmail.com',
-  resume: '/resume',
-  resumePdf: '/docs/Joe Quinn Resume 6.26 Master.pdf',
-};
-```
+The tools and commit counts in “What I give an agent” are from December 28,
+2026. Keep the dates with those numbers when you update them.
 
-To replace the **downloadable resume PDF**, drop the new file in `public/docs/` and
-update `resumePdf` to match its name.
+The chart is drawn from `src/lib/rebuild.json`, one line for each piece of work with
+its start and end in Phoenix time. The times are from the branches of Range Support
+Tool 3. Lines with `"holds": true` are research, design, joining and fixing, and are
+drawn in green. The home page shows the same chart.
 
-### Homepage sections
+## 10. Putting it online
 
-The homepage (`src/pages/index.astro`) is assembled from section components in
-`src/components/sections/`:
-
-| Want to change… | Edit this file |
-| --- | --- |
-| The big intro / hero buttons | `Hero.astro` |
-| The "About Me" paragraph | `About.astro` |
-| The "Technical Focus" cards | `TechnicalFocus.astro` (edit the `areas` array) |
-| Which projects show + their order | the project files themselves (see below) |
-| The "Contact / Resume" call-to-action | `Contact.astro` |
-
-### Add or reorder a project
-
-Projects are `.mdx` files in **`src/content/projects/`** (see
-`radar-golf-trace-calibration.mdx` as a template). Frontmatter fields:
-
-```markdown
----
-title: My Project Title
-description: One-line blurb shown on the project card.
-screenshot: ./my-project-cover.png   # lives next to this file, in src/content/projects/
-tags: [Python, OpenCV, Radar Data]
-order: 2            # lower number = appears earlier on the homepage
-featured: true      # set false to hide it from the homepage grid
-repo: https://github.com/…   # optional
-demo: https://…              # optional
-pubDate: 2026-01-15          # optional
----
-
-## Overview
-Write the case study here in Markdown…
-```
-
-Larger media (videos, extra images) used inside a case study go in
-`public/projects/<project-name>/` and are referenced by absolute path, e.g.
-`/projects/radar-golf-trace-calibration/final-trace.mp4`.
-
-### Navigation links
-
-Edit the `links` array in **`src/components/Nav.astro`**. `/#about` style links jump to
-a section on the homepage; `/life` style links go to a separate page.
-
-```ts
-const links = [
-  { href: '/#about', label: 'About' },
-  { href: '/#focus', label: 'Focus' },
-  { href: '/#projects', label: 'Projects' },
-  { href: '/life', label: 'Life' },
-  { href: '/#contact', label: 'Contact' },
-];
-```
-
-### Colors, fonts, and reusable styles
-
-Defined in **`src/styles/global.css`**:
-
-- Color tokens like `--color-bg`, `--color-fg`, `--color-accent` (used in markup as
-  `bg-bg`, `text-fg`, `text-accent`, etc.).
-- Reusable classes: `.section-label` (the small uppercase teal labels), `.card`
-  (bordered surface used for project/blog cards), `.tag` (the mono pills), and `.prose`
-  (styling for Markdown post/case-study bodies).
-
-Fonts (Inter + JetBrains Mono) are configured in `astro.config.mjs`.
-
----
-
-## 6. Deploying
-
-The site is set up for **Vercel** (note the `@vercel/analytics` and `@vercel/speed-insights`
-in the layout). Typical flow: push to your Git repo and Vercel builds + deploys
-automatically. To preview a production build locally first:
-
-```bash
-npm run build && npm run preview
-```
-
----
-
-## 7. Quick reference — "I want to…"
-
-| Goal | Go to |
-| --- | --- |
-| Add photos to the Life page | drop files in a folder under `src/assets/personal/` |
-| Add a new trip section | new folder in `src/assets/personal/` + optional `GROUP_META` entry |
-| Add a video to the Life page | drop an `.mp4` in a trip folder (convert `.mov` → `.mp4` first) |
-| Caption / date a photo or video | `PHOTO_META` in `src/pages/life.astro` |
-| Write a Life blog post | new `.md` file in `src/content/journal/` |
-| Change my name / bio links | `src/consts.ts` |
-| Edit the homepage intro | `src/components/sections/Hero.astro` |
-| Edit the About text | `src/components/sections/About.astro` |
-| Add a project | new `.mdx` file in `src/content/projects/` |
-| Add a nav menu item | `links` array in `src/components/Nav.astro` |
-| Swap the resume PDF | `public/docs/` + `resumePdf` in `src/consts.ts` |
-| Change colors/fonts | `src/styles/global.css` |
-```
+Vercel builds a preview for every pull request and publishes `main` to
+[joequinn.dev](https://joequinn.dev). It runs `npm run check` first each time. Old
+addresses that should lead somewhere else are in `vercel.json`.

@@ -1,0 +1,46 @@
+---
+title: "Broadcast Metrics Collector"
+description: "I set up ten Grafana dashboards to follow a golf shot across the servers behind a broadcast."
+category: "professional"
+sprite: "plot"
+role: "Design, setup and testing"
+when: "November and December 2026"
+status: "Running on one test server. Never used at an event"
+built: "Vector, VictoriaLogs, VictoriaMetrics, Grafana, PowerShell, Python, Docker"
+state: "Test server"
+image: "../../assets/work/metrics/route.webp"
+imageAlt: "Diagram of two rows: a golf shot's path from radar to video output, and the logs from each server going through Vector to Grafana"
+order: 12
+updated: 2026-12-22
+---
+
+import route from '../../assets/work/metrics/route.webp';
+import dashboard from '../../assets/work/metrics/dashboard.webp';
+
+When a shot goes missing on its way to TV, the radar, data processor and renderer each have part of the story. They write separate logs on different computers. I wanted to line them up in one place without slowing down the broadcast.
+
+<Figure wide eager src={route} alt="Diagram titled Where Vector fits in Broadcast. The top row follows a shot from radar tracker to data processor, renderer and video output. The bottom row takes logs and metrics from each server through Vector to two databases and on to Grafana.">
+	The shot's path is on top. The collector runs beside it and never touches it.
+</Figure>
+
+## How it works
+
+I set up Vector on Windows to read the logs each program already writes. It sends the log entries to VictoriaLogs and the measurements to VictoriaMetrics. I configured the collection rules for each program, built ten Grafana dashboards and put together the Windows installer using those open-source tools.
+
+<Figure wide src={dashboard} alt="Dark dashboard with six large numbers across the top, a table of four holes with radars, a bar chart of messages per hole and a timeline showing when each radar was connected">
+	One of the dashboards, fed by a copy of a tournament's servers in my lab. Radar serial numbers are blanked out.
+</Figure>
+
+## One warning accounted for 76% of the data we collected
+
+I replayed a tournament's logs and found that one unreachable radar kept generating the same warning. I started counting repeats before filtering them out. That order matters. If I filtered first, the dashboard would make the problem look like it was getting better.
+
+Daily log volume went from 31–62 MB to 7.5–16 MB in those tests.
+
+## Checking for delays
+
+In a ten-minute Windows test, the collector used at most 0.05% CPU and 58 MB of memory. I sent 18 simulated shots through with the collector on and off. Each took 14 to 16 milliseconds either way. That's a small sample and the test stopped before the video output.
+
+## On the test server
+
+The collector has run on one test server since early December. I haven't used it at a tournament or turned on notifications for the alert rules yet. I also built a [separate monitor for comparing shots between two servers](/projects/broadcast-pipeline-monitor).

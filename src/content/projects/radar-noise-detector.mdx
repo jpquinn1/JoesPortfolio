@@ -1,0 +1,66 @@
+---
+title: "Radar Noise Detector"
+description: "I use this tool to look for interference in radar recordings, narrow down the source and decide what to check on site."
+category: "professional"
+sprite: "lens"
+role: "Design and code"
+when: "December 2026"
+status: "Version 0.2.3. A working tool that only I use so far"
+built: "Python, NumPy, SciPy, FastAPI, SQLite, React, TypeScript"
+state: "Working tool"
+image: "../../assets/work/noise-detector/card.webp"
+imageAlt: "Result page headed Some noise, probably 2 fans or other spinning machines, with a spectrogram full of evenly spaced green lines"
+order: 8
+updated: 2026-12-10
+---
+
+import fans from '../../assets/work/noise-detector/two-fans.webp';
+import evidence from '../../assets/work/noise-detector/evidence.webp';
+import raised from '../../assets/work/noise-detector/raised-background.webp';
+import learn from '../../assets/work/noise-detector/learn.webp';
+
+At a tournament in August, one radar lost all 66 tee shots on a hole about halfway through their flight. A second radar was on exactly the same frequency. After a 360 kHz change to one of them, the next 37 shots tracked all the way.
+
+When I ran those recordings through the first version of my detector, it found nothing. I had to figure out why.
+
+<Figure wide max={50} eager src={fans} alt="Result page headed Some noise: probably 2 fans or other spinning machines. A spectrogram shows evenly spaced horizontal lines with yellow marks at each one, and two small diagrams show the direction, 7 degrees right and half a degree up.">
+	I put two fans in a simulated recording. The detector picked up both and placed this one where I put it, 7° to the right.
+</Figure>
+
+## What the radar picks up
+
+The radar is looking for an echo from the ball. A fan can drown it out. On this chart, time runs left to right and speed runs bottom to top. Each blade reflects the signal as it goes by, leaving evenly spaced lines. I use the spacing to estimate fan speed and the radar's antennas to work out which way to look.
+
+I wanted whoever opens a recording to see the evidence for and against a diagnosis and have something specific to try.
+
+<Figure src={evidence} alt="A list headed Why we think so with six points for the source being a fan and one against, then What to do next with three steps: look in that direction, switch it off and record again, or move it">
+	What speaks for the answer, what speaks against it, and what to do next.
+</Figure>
+
+## What I missed on those 66 shots
+
+I was looking for patterns that stood out from the background, like the lines a fan makes. The second radar raised the entire background evenly. I added a comparison with a normal recording from the same type of radar so I could catch that too.
+
+<Figure wide max={46} src={raised} alt="Result page headed Noisy: the whole background is 12 dB above normal. A red panel says the radar can follow a ball to roughly 49 percent of the usual distance. The spectrogram below looks ordinary.">
+	A simulated recording with the whole background 12 dB above normal. On its own the chart looks ordinary.
+</Figure>
+
+**Separating another radar from a moving object.** A radar using the same three frequencies looked a lot like something moving. The clue was how steady the signal was. Its strength changed by at most 1.8 dB, compared with 19 dB for a person walking past.
+
+**A video board at a stadium.** I first blamed a pattern at 60 Hz on the radar itself. It came from the video board. I added a check to separate the two.
+
+## Trying different shots and noise sources
+
+I wrote 23 short explanations with interactive figures so you can change the shot or the source of interference and see how much of the flight the radar can follow.
+
+<Figure max={30} src={learn} alt="Buttons to choose a shot and a kind of noise. A chip shot's short track crosses bright fan lines, and a bar shows the ball clear at first and then weak. The ball is clear for 49 percent of the time.">
+	One of the figures. In this simple model, a chip shot is only clear for half of its flight when a strong fan is running.
+</Figure>
+
+## How well it works
+
+On recordings from a driving range, the detector located two running fans within 0.4° and found none after they were switched off. On the tournament recordings, it picked up the other radar's signal on all six affected units. I tuned it with these recordings, so I still need to test it on new ones.
+
+It misses very faint clicks and wind moving through trees. I've only simulated rain, a shaking radar and a transmitter switching on and off.
+
+A five-minute recording takes five or six seconds on my laptop. The same engine does the noise check in [Range Support Tool](/projects/range-support-tool).

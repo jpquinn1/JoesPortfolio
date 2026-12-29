@@ -1,0 +1,192 @@
+---
+/**
+ * Opens large pictures and videos over the page. Put one on any page that has
+ * links with `data-zoom`. Without JavaScript the links still work.
+ *
+ *   data-video     the link goes to a video
+ *   data-original  the file to hand over for "Save or share"
+ *   data-file      its name
+ */
+---
+
+<dialog class="zoom" aria-label="Enlarged picture">
+	<div class="stage"></div>
+	<p class="small" aria-live="polite" aria-atomic="true"><span class="position"></span><span class="description"></span></p>
+	<div class="buttons">
+		<button type="button" data-step="-1">Previous</button>
+		<button type="button" data-step="1">Next</button>
+		<button type="button" data-save hidden>Save or share</button>
+		<button type="button" data-close>Close</button>
+	</div>
+</dialog>
+
+<script>
+	const dialog = document.querySelector<HTMLDialogElement>('dialog.zoom')!;
+	const stage = dialog.querySelector<HTMLDivElement>('.stage')!;
+	const caption = dialog.querySelector('.description')!;
+	const position = dialog.querySelector('.position')!;
+	const save = dialog.querySelector<HTMLButtonElement>('[data-save]')!;
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-zoom]')];
+	let index = 0;
+
+	const clear = () => {
+		stage.querySelector('video')?.pause();
+		stage.replaceChildren();
+	};
+
+	const show = (next: number) => {
+		index = (next + links.length) % links.length;
+		const link = links[index];
+		const thumb = link.querySelector('img');
+		const alt = thumb?.alt ?? '';
+		const note = link.closest('figure')?.querySelector('figcaption')?.textContent?.trim();
+		const view = 'video' in link.dataset ? document.createElement('video') : new Image();
+		if (view instanceof HTMLVideoElement) {
+			view.controls = view.autoplay = view.playsInline = true;
+			view.setAttribute('aria-label', alt);
+		} else {
+			view.alt = alt;
+		}
+		if (thumb) {
+			// The right shape from the start, with the small picture showing until the large one arrives.
+			view.style.setProperty('--wide', thumb.getAttribute('width'));
+			view.style.setProperty('--tall', thumb.getAttribute('height'));
+			view.style.backgroundImage = `url("${thumb.currentSrc}")`;
+		}
+		view.src = link.href;
+		clear();
+		stage.append(view);
+		caption.textContent = note ?? alt;
+		position.textContent = links.length > 1 ? `${index + 1} / ${links.length}` : '';
+		save.hidden = !link.dataset.original;
+		save.textContent = 'Save or share';
+	};
+
+	for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+		button.hidden = links.length < 2;
+		button.addEventListener('click', () => show(index + Number(button.dataset.step)));
+	}
+	links.forEach((link, i) =>
+		link.addEventListener('click', (event) => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+			event.preventDefault();
+			show(i);
+			dialog.showModal();
+		}),
+	);
+
+	save.addEventListener('click', async () => {
+		const { original, file } = links[index].dataset;
+		save.disabled = true;
+		save.textContent = 'Getting the file…';
+		try {
+			const { shareMedia } = await import('../scripts/share-media');
+			const outcome = await shareMedia(original!, file!);
+			save.textContent = outcome === 'retry' ? 'Ready. Tap again' : outcome === 'downloaded' ? 'Saved' : 'Save or share';
+		} catch {
+			save.textContent = 'That failed. Try again';
+		}
+		save.disabled = false;
+	});
+
+	// Keep vertical scrolling, pinch zoom and native video controls available.
+	let swipe: { x: number; y: number } | undefined;
+	stage.addEventListener('pointerdown', (event) => {
+		if (event.pointerType !== 'touch' || links.length < 2) return;
+		swipe = event.isPrimary && event.target instanceof HTMLImageElement
+			? { x: event.clientX, y: event.clientY }
+			: undefined;
+	});
+	stage.addEventListener('pointercancel', () => { swipe = undefined; });
+	stage.addEventListener('pointerup', (event) => {
+		if (!swipe) return;
+		const dx = event.clientX - swipe.x;
+		const dy = event.clientY - swipe.y;
+		swipe = undefined;
+		if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) show(index + (dx < 0 ? 1 : -1));
+	});
+
+	dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+	dialog.addEventListener('click', (event) => {
+		if (event.target === dialog || event.target instanceof HTMLImageElement) dialog.close();
+	});
+	dialog.addEventListener('keydown', (event) => {
+		if (event.target instanceof HTMLVideoElement) return;
+		if (event.key === 'ArrowRight') show(index + 1);
+		if (event.key === 'ArrowLeft') show(index - 1);
+	});
+	dialog.addEventListener('close', () => {
+		clear();
+		links[index]?.focus();
+	});
+</script>
+
+<style>
+	.zoom {
+		--rest: 8.5rem;
+		max-width: none;
+		max-height: 100dvh;
+		width: fit-content;
+		height: fit-content;
+		margin: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: #fff;
+		text-align: center;
+	}
+	.zoom::backdrop {
+		background: rgb(12 13 10 / 0.94);
+	}
+	/* As large as fits, but never larger than the picture really is. */
+	.stage :global(*) {
+		width: min(96vw, var(--wide) * 1px, (100dvh - var(--rest)) * var(--wide) / var(--tall));
+		height: auto;
+		aspect-ratio: var(--wide) / var(--tall);
+		margin-inline: auto;
+		background: #22231f center / cover;
+	}
+	.stage :global(img) {
+		cursor: zoom-out;
+		touch-action: pan-y pinch-zoom;
+	}
+	.zoom [hidden] {
+		display: none;
+	}
+	.zoom p {
+		margin: 0.6rem auto 0;
+		max-width: min(92vw, 46rem);
+	}
+	.position:not(:empty) {
+		font-variant-numeric: tabular-nums;
+		margin-right: 0.8rem;
+		color: #9cdaba;
+	}
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+	}
+	.zoom button {
+		font: 600 0.9375rem/1 var(--sans);
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border: 1px solid #a3a69b;
+		border-radius: var(--radius);
+		background: none;
+		cursor: pointer;
+	}
+	.zoom button:hover {
+		background: rgb(255 255 255 / 0.14);
+	}
+	.zoom button:focus-visible {
+		outline-color: #fff;
+	}
+	@media (max-width: 34rem) {
+		.zoom {
+			--rest: 13rem;
+		}
+	}
+</style>

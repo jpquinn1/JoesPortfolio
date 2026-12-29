@@ -1,0 +1,445 @@
+---
+import shot from '../lib/shot-7.json';
+import Desert from './Desert.astro';
+import Sprite from './Sprite.astro';
+
+// The recorded readout has more precision than the rounded path in meters.
+// The sample coordinates are in meters and share the same scale on both axes.
+const { flight, carry } = shot;
+const last = flight.at(-1)![0];
+// Neighboring samples can share the same rounded height. Mark the first one.
+const [peakTime, peakDistance, peak] = flight.reduce((best, point) => point[2] > best[2] ? point : best);
+const peakFeet = Math.round(peak / 0.3048);
+const metrics = [
+	['Ball speed', '124.6', 'mph'],
+	['Launch angle', '15.0°', ''],
+	['Spin rate', '7,021', 'rpm'],
+	['Peak height', peakFeet, 'ft'],
+	['Landing angle', '57.6°', ''],
+	['Carry', '147.8', 'yd'],
+];
+---
+
+<figure class="tee" aria-label="Shot 7, recorded with Trackman radar on November 18, 2026">
+	<div class="course">
+		<Desert />
+		<div class="scene wrap">
+			<Sprite name="joe" class="blinks person" />
+			<Sprite name="radar" class="unit" />
+			<div class="range">
+				{
+					flight.map(([, x, y]) => (
+						<i style={`left:${((x / carry) * 100).toFixed(3)}%;bottom:${((y / carry) * 100).toFixed(3)}cqw`} />
+					))
+				}
+				<span
+					class="peak"
+					data-time={peakTime}
+					style={`--distance:${peakDistance / carry * 100};bottom:${peak / carry * 100}cqw`}
+				>
+					<span class="apex" id="shot-apex">
+						<strong>Apex</strong> {(peakDistance / 0.9144).toFixed(1)} yd · {peakTime} s · {peakFeet} ft
+					</span>
+				</span>
+				<span class="ball" hidden><span class="reading" hidden></span></span>
+				<Sprite name="pin" class="hole" scale={4} />
+				<input hidden type="range" aria-label="Explore the ball’s flight" aria-describedby="shot-apex" aria-valuetext={`${last} seconds, 0 feet high`} min="0" max={last} step="0.01" value={last} />
+			</div>
+		</div>
+	</div>
+	<figcaption class="telemetry">
+		<div class="wrap results">
+			<button type="button" hidden>
+				<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+					<path class="replay" d="M2 3v5h5M2.5 7.5A7.5 7.5 0 1 1 3 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+					<path class="pause" d="M4 3h4v14H4zM12 3h4v14h-4z" fill="currentColor" />
+					<path class="play" d="M4 2l13 8-13 8z" fill="currentColor" />
+				</svg>
+				<span>Replay shot</span>
+			</button>
+			<dl>
+				{metrics.map(([label, value, unit]) => (
+					<div>
+						<dt>{label}</dt>
+						<dd>{value}{unit && <span> {unit}</span>}</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+		<p class="note wrap">
+			I filmed this shot while testing <a href="/projects/ar-tracing-studio">AR Tracing Studio</a>.
+			<span hidden>Drag along the arc to check distance, time and height.</span>
+		</p>
+	</figcaption>
+</figure>
+
+<script>
+	import { flight, carry } from '../lib/shot-7.json';
+
+	const tee = document.querySelector<HTMLElement>('.tee')!;
+	const button = tee.querySelector<HTMLButtonElement>('.results button')!;
+	const label = button.querySelector('span')!;
+	const range = tee.querySelector<HTMLElement>('.range')!;
+	const slider = range.querySelector('input')!;
+	const ball = tee.querySelector<HTMLElement>('.ball')!;
+	const reading = tee.querySelector<HTMLElement>('.reading')!;
+	const peak = range.querySelector<HTMLElement>('.peak')!;
+	const peakTime = Number(peak.dataset.time);
+	const dots = range.querySelectorAll('i');
+	const end = Number(slider.max);
+	const note = tee.querySelector<HTMLElement>('.note span')!;
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+	// Two real-time flights per 17-second ski run, with a rest at the pin.
+	const cycle = end + 1.86;
+	let playing = !reduced.matches;
+	let elapsed = playing ? 0 : end;
+	let visible = false;
+	let frame = 0;
+	let lastDot = dots.length - 1;
+
+	// Pointer position represents distance. The native range steps through
+	// time for keyboard users. Interpolate between the radar samples for both.
+	const interpolate = (value: number, axis: 0 | 1) => {
+		const next = flight.findIndex((point) => point[axis] >= value);
+		if (next < 0) return flight.at(-1)!;
+		if (next === 0) return flight[0];
+		const [a, b] = [flight[next - 1], flight[next]];
+		const fraction = (value - a[axis]) / (b[axis] - a[axis]);
+		return a.map((n, i) => n + (b[i] - n) * fraction);
+	};
+
+	function draw([t, x, y]: number[], inspect = false) {
+		ball.hidden = false;
+		ball.style.setProperty('--distance', String(x / carry * 100));
+		ball.style.bottom = y / carry * 100 + 'cqw';
+		const time = t.toFixed(2);
+		const yards = (x / 0.9144).toFixed(1);
+		const feet = Math.round(y / 0.3048);
+		// Anchor the label at the apex as the ball descends. Scrubbing replaces
+		// it with the measurements at the chosen point.
+		peak.hidden = inspect ? Number(time) !== peakTime : t < peakTime;
+		reading.hidden = !inspect || !peak.hidden;
+		if (inspect) reading.textContent = `${yards} yd · ${time} s · ${feet} ft`;
+		slider.value = time;
+		slider.setAttribute('aria-valuetext', `${yards} yards, ${time} seconds, ${feet} feet high`);
+		while (lastDot >= 0 && flight[lastDot][0] > t) dots[lastDot--].classList.add('ahead');
+		while (lastDot + 1 < dots.length && flight[lastDot + 1][0] <= t) dots[++lastDot].classList.remove('ahead');
+	}
+
+	function updatePlayback() {
+		cancelAnimationFrame(frame);
+		button.dataset.icon = playing ? 'pause' : elapsed >= end ? 'replay' : 'play';
+		label.textContent = playing ? 'Pause shot' : elapsed >= end ? 'Replay shot' : 'Resume shot';
+		if (!playing || !visible || document.hidden) return;
+
+		const repeat = !reduced.matches;
+		const start = performance.now() - elapsed * 1000;
+		const tick = (now: number) => {
+			const time = Math.max(0, now - start) / 1000;
+			if (!repeat && time >= end) return finish();
+			const resting = elapsed >= end;
+			elapsed = time % cycle;
+			if (!resting || elapsed < end) draw(interpolate(elapsed, 0));
+			frame = requestAnimationFrame(tick);
+		};
+		frame = requestAnimationFrame(tick);
+	}
+
+	function finish() {
+		playing = false;
+		elapsed = end;
+		draw(flight.at(-1)!);
+		updatePlayback();
+	}
+
+	button.addEventListener('click', () => {
+		playing = !playing;
+		if (playing && elapsed >= end) elapsed = 0;
+		draw(interpolate(elapsed, 0), !playing && elapsed < peakTime);
+		updatePlayback();
+	});
+
+	function seekTo(point: number[]) {
+		playing = false;
+		elapsed = point[0];
+		draw(point, true);
+		updatePlayback();
+	}
+
+	slider.addEventListener('keydown', (event) => {
+		if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+		event.preventDefault();
+		const step = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -0.1 : 0.1;
+		seekTo(interpolate(Math.min(end, Math.max(0, slider.valueAsNumber + step)), 0));
+	});
+	slider.addEventListener('input', () => seekTo(interpolate(slider.valueAsNumber, 0)));
+	slider.addEventListener('focus', () => seekTo(interpolate(slider.valueAsNumber, 0)));
+	const seek = (event: PointerEvent) => {
+		const { left, width } = range.getBoundingClientRect();
+		const x = Math.max(0, Math.min(1, (event.clientX - left) / width)) * carry;
+		seekTo(interpolate(x, 1));
+	};
+	range.addEventListener('pointerdown', (event) => {
+		event.preventDefault();
+		if (event.pointerType === 'mouse') slider.focus({ preventScroll: true });
+		range.setPointerCapture(event.pointerId);
+		seek(event);
+	});
+	range.addEventListener('pointermove', (event) => {
+		if (range.hasPointerCapture(event.pointerId)) seek(event);
+	});
+	reduced.addEventListener('change', (event) => {
+		if (event.matches && playing) finish();
+	});
+	document.addEventListener('visibilitychange', updatePlayback);
+	new IntersectionObserver(([entry]) => {
+		visible = entry.isIntersecting;
+		updatePlayback();
+	}).observe(range);
+	draw(interpolate(elapsed, 0));
+	updatePlayback();
+	button.hidden = slider.hidden = note.hidden = false;
+</script>
+
+<style>
+	.tee {
+		margin: 0;
+		--ground: clamp(16px, 1.67vw, 32px);
+	}
+	.course {
+		position: relative;
+		padding-bottom: var(--ground);
+	}
+	.scene {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		gap: 0.95rem;
+		height: clamp(11rem, 16.5vw, 14.5rem);
+		--px-k: #1d3029;
+		--px-o: #ff6016;
+		--px-g: #0f634c;
+	}
+	.scene :global(.sprite) {
+		filter: drop-shadow(2px 3px 0 rgb(26 58 64 / 13%));
+	}
+	.scene :global(.blinks .eyes) {
+		animation-delay: -1s;
+		animation-play-state: var(--scene-motion, paused);
+	}
+	.range {
+		position: relative;
+		flex: 1;
+		align-self: stretch;
+		margin: 0 2.75rem 0 0.5rem;
+		container-type: inline-size;
+	}
+	.range i, .ball, .peak {
+		position: absolute;
+		translate: -50% 0;
+		pointer-events: none;
+	}
+	.range i {
+		width: 5px;
+		height: 5px;
+		background: #ee581d;
+		box-shadow: 0 0 0 1px #fff9d0a1;
+	}
+	.ahead {
+		opacity: 0.28;
+	}
+	.ball, .peak {
+		left: calc(var(--distance) * 1%);
+		z-index: 2;
+		border-radius: 50%;
+	}
+	.ball {
+		width: 12px;
+		height: 12px;
+		background: white;
+		border: 2px solid #273c32;
+	}
+	.peak {
+		width: 9px;
+		height: 9px;
+		background: #ec581c;
+		border: 2px solid white;
+		box-shadow: 0 0 0 1px #b64110;
+	}
+	.peak::before {
+		content: '';
+		position: absolute;
+		width: 2px;
+		height: 12px;
+		left: calc(50% - 1px);
+		bottom: calc(100% + 3px);
+		background: #163b30;
+	}
+	.reading, .apex {
+		position: absolute;
+		bottom: calc(100% + 14px);
+		left: 50%;
+		/* Center over the ball, sliding inward at the radar and the pin. */
+		translate: clamp(-1cqw * var(--distance), -50%, (100 - var(--distance)) * 1cqw - 100%);
+		background: #163b30;
+		color: white;
+		font: 600 0.8rem/1.5 var(--sans);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		padding: 0.2rem 0.6rem;
+		border-radius: 6px;
+		box-shadow: 0 2px 6px #193f4921;
+	}
+	.apex {
+		padding: 0.33rem 0.7rem;
+	}
+	.apex strong {
+		margin-right: 0.3rem;
+		color: #ffcd8a;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.apex { animation: reveal 0.18s ease-out; }
+		@keyframes reveal {
+			from { opacity: 0; transform: translateY(4px); }
+		}
+	}
+	@media (prefers-color-scheme: dark) {
+		.apex, .reading { background: #f4fbff; color: #183342; }
+		.apex strong { color: #a3390b; }
+		.peak::before { background: #f4fbff; }
+	}
+	.range :global(.hole) {
+		position: absolute;
+		left: calc(100% + 8px);
+		bottom: 0;
+	}
+	.range input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.range:has(input:not([hidden])) {
+		cursor: ew-resize;
+		touch-action: pan-y;
+	}
+	.range:has(:focus-visible) .ball {
+		outline: 3px solid #174e3b;
+		outline-offset: 3px;
+	}
+	.telemetry {
+		margin: 0;
+		max-width: none;
+		background: var(--surface);
+		position: relative;
+		border-bottom: 1px solid var(--line);
+		box-shadow: 0 3px 12px rgb(27 53 36 / 4%);
+	}
+	.note {
+		font-size: 0.875rem;
+		padding-bottom: 1rem;
+		text-align: center;
+	}
+	.results {
+		display: flex;
+		align-items: center;
+		gap: 1.4rem;
+		padding-block: 1.35rem 1rem;
+	}
+	button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+		font: 600 0.9375rem var(--sans);
+		width: 9.3rem;
+		height: 2.85rem;
+		border: 1px solid var(--green);
+		border-radius: var(--radius);
+		color: var(--green);
+		background: var(--surface);
+		cursor: pointer;
+	}
+	button:hover {
+		background: var(--wash);
+	}
+	[hidden], button[data-icon=play] .replay, button[data-icon=pause] .replay,
+	button:not([data-icon=play]) .play, button:not([data-icon=pause]) .pause {
+		display: none;
+	}
+	dl {
+		flex: 1;
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+	}
+	dl div {
+		border-left: 1px solid var(--line);
+		padding-left: clamp(0.7rem, 2.25vw, 2rem);
+	}
+	dt {
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+	dd {
+		margin: 0.25rem 0 0;
+		font-size: clamp(1.2rem, 1.9vw, 1.55rem);
+		line-height: 1.15;
+		letter-spacing: -0.02em;
+		color: var(--ink);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	dd span {
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var(--quiet);
+		letter-spacing: normal;
+	}
+	@media (prefers-color-scheme: dark) {
+		.range i { background: #ff8548; box-shadow: 0 0 0 1px #ffd9b24a; }
+		.range:has(:focus-visible) .ball { outline-color: white; }
+	}
+	@media (max-width: 83rem) {
+		.scene { width: 81%; }
+	}
+	@media (max-width: 62rem) {
+		.results { gap: 0.8rem; }
+		button { width: 8.5rem; }
+		.scene { gap: 0.6rem; }
+		.scene :global(.sprite) { --px: 2px !important; }
+		.range { margin-inline: 0 1.75rem; }
+		.range i { width: 4px; height: 4px; }
+		dt, dd span { font-size: 0.8rem; }
+	}
+	@media (max-width: 50rem) {
+		.results { padding-block: 1rem; }
+		.note span { display: block; }
+		.note span[hidden] { display: none; }
+		dl { grid-template-columns: repeat(3, 1fr); row-gap: 0.875rem; }
+		dl div { padding-left: 1rem; }
+		.scene { height: clamp(8rem, 26vw, 11rem); width: 85%; }
+		.course { padding-bottom: 12px; }
+		.range i { width: 3px; height: 3px; }
+	}
+	@media (max-width: 36rem) {
+		.reading, .apex { font-size: 0.75rem; padding: 0.25rem 0.45rem; }
+		.results { flex-direction: column-reverse; gap: 1.1rem; padding-block: 1.25rem; }
+		dl { width: 100%; }
+		dl div:nth-child(3n+1) { border: none; padding-left: 0; }
+		button { width: 100%; }
+		.scene :global(.hole) { --px: 3px !important; }
+		.course { padding-bottom: 10px; }
+		.note { font-size: 0.8125rem; }
+		.scene { height: clamp(10rem, 21vw + 5.8rem, 11rem); width: calc(100% - 2.5rem); }
+		.range { margin-left: 0.25rem; }
+		.range i { width: 2.5px; height: 2.5px; box-shadow: 0 0 0 0.5px #fff; }
+	}
+	@media (max-width: 23rem) {
+		dd { font-size: 1.07rem; }
+		dl div { padding-left: 0.5rem; }
+		dt, dd span { font-size: 0.75rem; }
+	}
+</style>

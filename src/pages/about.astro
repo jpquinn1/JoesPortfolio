@@ -1,36 +1,122 @@
 ---
+import { Image } from 'astro:assets';
+import portrait from '../assets/joe-headshot.jpg';
+import Facts from '../components/Facts.astro';
+import { SOCIALS } from '../consts';
 import Layout from '../layouts/Layout.astro';
-import TechStack from '../components/TechStack.astro';
-import '../styles/portfolio-work.css';
-const experience = [
-  { company: 'Trackman', logo: '/images/logos/trackman.png', dates: 'March 2026 – Present', role: 'Operations Engineer — Software Development and Support', bullets: ['C++ firmware, signed OTA updates and fleet tooling for remote radar power control.', 'An iOS AR app that draws radar ball traces over a live camera and records what it saw.', 'Range design and simulation desktop tools, release pipelines, and CAD for field hardware.'] },
-  { company: 'PGA TOUR · ShotLink', logo: '/images/logos/pga-tour.png', dates: 'March 2025 – February 2026', role: 'Technical Support Analyst / Development', bullets: ['Raspberry Pi provisioning, configuration tools, and AWS IoT integrations.', 'Tournament operations applications, API integrations, and radar telemetry.', 'Live-event technical monitoring and practical support for field teams.'] },
-  { company: 'PGA TOUR · ShotLink', logo: '/images/logos/pga-tour.png', dates: 'May 2024 – March 2025', role: 'Field Technician', bullets: ['On-site tournament technology setup and troubleshooting.', 'Teamwork and technical communication in live production environments.'] },
-];
 ---
 
-<Layout title="Experience — Joe Quinn" description="Joe Quinn's experience connecting software, cloud services and field equipment at Trackman and PGA TOUR ShotLink.">
-  <header class="work-section work-page-header">
-    <p class="section-label">About / Experience</p>
-    <h1>Hands-on with<br />the whole system.</h1>
-    <p class="experience-page-intro">I'm Joe, an engineer in Phoenix. I turn the realities of field operations into software people can use: clear interfaces, connected devices, and useful automation.</p>
-    <div class="work-category-links"><a href="/projects">Explore my work <span>↗</span></a><a href="/resume">View resume <span>↗</span></a></div>
-  </header>
+<Layout
+	title="About"
+	description="I’m Joe Quinn, an operations engineer in Phoenix. I went from setting up ShotLink gear at PGA TOUR events to building software and hardware at Trackman."
+	image={portrait}
+	imageAlt="Joe Quinn on the deck of a ferry with downtown Seattle behind him"
+>
+	<div class="about">
+		<header class="prose">
+			<h1>About me</h1>
+			<p>
+				I’m Joe. I live in Phoenix and work at Trackman. Depending on the day, I might be debugging a controller on
+				my bench, writing an iPhone app or figuring out how to attach a Starlink dish to a borrowed golf cart.
+			</p>
+			<p>
+				I graduated from Ohio State in 2024 with a degree in Computer Science and Engineering. My first job out
+				of school was on the PGA TOUR’s ShotLink crew. We set up the equipment that tracks every shot at a tournament
+				and kept it running during play.
+			</p>
+			<p>
+				The next year I moved into software development. I built tools to
+				<a href="/projects/iot-edge-fleet-tooling">set up and update the Raspberry Pis</a> inside our equipment cases.
+				It helped that I’d been on the other end of that process.
+			</p>
+		</header>
 
-  <section class="work-section" aria-labelledby="career-title">
-    <div class="work-section-heading"><div><p class="section-label">Professional experience</p><h2 id="career-title">Built on real operations.</h2></div></div>
-    <div class="experience-timeline">{experience.map((job) => <div class="experience-job"><div><img class="experience-job-logo" src={job.logo} alt={job.company} loading="lazy" width="75" height="48" /><p class="experience-job-date">{job.dates}</p></div><div><h3>{job.company}</h3><p class="experience-job-role">{job.role}</p><ul>{job.bullets.map((bullet) => <li>{bullet}</li>)}</ul></div></div>)}</div>
-  </section>
+		<figure>
+			<Image
+				src={portrait}
+				alt="Joe Quinn in a black jacket on the deck of a ferry, with downtown Seattle behind him"
+				widths={[320, 480, 760]}
+				sizes="(max-width: 46rem) 75vw, 20rem"
+				loading="eager"
+				fetchpriority="high"
+			/>
+			<figcaption>On the ferry in Seattle, 2025</figcaption>
+		</figure>
+	</div>
 
-  <section class="work-section work-personal-section" aria-labelledby="approach-title">
-    <div class="experience-intro"><div><p class="section-label">How I work</p><h2 id="approach-title">Understand the problem.<br />Build the useful part.</h2></div><div><p>I like working across boundaries: equipment and software, field teams and developers, an unfamiliar domain and a repeatable workflow. That means learning the system, testing assumptions, and documenting the decisions that matter.</p><p class="mt-4">Most of my recent work sits where hardware meets software: controller firmware debugged on the bench, camera calibration and AR, and CAD for the enclosures and mounts the equipment needs. I plan work as small, testable pieces, and I rely on CI, tests and written decision logs to keep it honest.</p></div></div>
-    <div class="focus-tools"><p class="work-fact-label">Regularly in the toolkit</p><TechStack tools={['cpp', 'python', 'swift', 'typescript', 'react', 'azure', 'aws', 'git']} /></div>
-  </section>
+	<div class="prose">
+		<h2>Why I still get out on the course</h2>
+		<p>
+			At the CME Group Tour Championship in November, I used <a href="/projects/field-setup-studio">an app I built</a>
+			to record the radar setup at each tee. The crew would sometimes start measuring before anyone had turned on the
+			server in the studio. My app needed a tournament loaded before you could enter anything.
+		</p>
+		<p>
+			Now we can start on the phone and match the measurements to the tournament later. That’s the kind of problem I
+			like working on. A morning with the crew can change how I design the whole thing.
+		</p>
+		<p>
+			I’m especially interested in embedded systems and the software people use to work with them.
+			I like being able to follow a problem from a dashboard all the way back to a cable or a power supply.
+		</p>
+		<p class="actions"><a href="/projects">See my projects</a> <a href="/resume">Read my résumé</a></p>
 
-  <section class="work-section work-personal-section" aria-labelledby="beyond-title">
-    <div class="work-section-heading"><div><p class="section-label">Beyond the day job</p><h2 id="beyond-title">Stay curious.</h2></div><a class="work-text-link" href="/projects#personal">Personal projects <span aria-hidden="true">↗</span></a></div>
-    <p class="work-section-intro">At home, I experiment with self-hosted services, music automation, and tools for everyday workflows. Outside the screen, you'll find photography, travel, and time outdoors.</p>
-    <a class="work-text-link" href="/life">A little more of life <span aria-hidden="true">→</span></a>
-    <div class="resume-education mt-8"><h3>The Ohio State University</h3><p>B.S. in Computer Science and Engineering · Graduated May 2024</p></div>
-  </section>
+		<h2>What I work with</h2>
+		<Facts
+			facts={[
+				['Devices', 'C++, Arduino Opta, ESP32, Raspberry Pi, MQTT'],
+				['Apps', 'Swift, SwiftUI, ARKit, Metal, TypeScript, React'],
+				['Servers', 'Python, FastAPI, Node.js, PostgreSQL, Docker, Azure, AWS, Terraform'],
+				['Monitoring', 'Grafana, Vector, VictoriaMetrics'],
+				['Hardware', 'Fusion 360, CadQuery, KiCad, Blender, 3D printing'],
+			]}
+		/>
+		<p>
+			I also <a href="/ai-coding">use AI agents to write code</a>. I plan the work, review the changes and test
+			the results on the bench and in the field.
+		</p>
+
+		<h2>After work</h2>
+		<p>
+			I usually bring a camera when I travel. Sometimes I come back with <a href="/life#favorites">photos of my friends</a>.
+			On one hike near Phoenix I came back with enough footage to <a href="/projects/summit-splat">rebuild the trail in 3D</a>.
+		</p>
+		<p>
+			I run a few things on a server at home, too. One of them is <a href="/projects/brane-wake">my alarm clock</a>.
+			I wanted to wake up to music on the speakers I already had, and somehow that turned into a software project.
+		</p>
+		<p>You can reach me at <a href={`mailto:${SOCIALS.email}`}>{SOCIALS.email}</a>.</p>
+	</div>
 </Layout>
+
+<style>
+	.about {
+		display: grid;
+		grid-template-columns: minmax(0, 39rem) minmax(0, 22rem);
+		justify-content: space-between;
+		align-items: start;
+		gap: 2rem 3rem;
+		padding-block: 3.5rem 3rem;
+	}
+	.about + .prose > h2:first-child { margin-top: 0; }
+	figure {
+		margin: 0;
+		padding: 0.9rem;
+		background: var(--surface);
+		box-shadow: var(--shadow), 0 12px 24px #0c2e1a0c;
+		border: 1px solid var(--line);
+		border-radius: 4px;
+		transform: rotate(2deg);
+	}
+	figcaption { text-align: center; }
+	@media (max-width: 46rem) {
+		.about {
+			grid-template-columns: minmax(0, 1fr);
+			padding-block: 2.25rem;
+		}
+		figure {
+			max-width: 19rem;
+			margin-inline: auto;
+		}
+	}
+</style>

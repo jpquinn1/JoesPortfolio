@@ -1,0 +1,72 @@
+---
+title: "Range Studio Field"
+description: "I’m building an iPhone app to check a driving range design against measurements in the field and mark where equipment goes."
+category: "professional"
+sprite: "station"
+role: "Design and code"
+when: "November and December 2026"
+status: "Works in the simulator. Not released yet"
+built: "Swift, SwiftUI, RealityKit, ARKit, MapKit"
+state: "Not released yet"
+image: "../../assets/work/range-studio-field/card.webp"
+imageAlt: "Three iPhone screens: a driving range in 3D, a measurement with its error, and a map of surveyed points"
+order: 7
+updated: 2026-12-25
+---
+
+import tee from '../../assets/work/range-studio-field/3d-from-the-tee-light.webp';
+import coverage from '../../assets/work/range-studio-field/plan-coverage-light.webp';
+import reading from '../../assets/work/range-studio-field/measure-two-points-light.webp';
+import picture from '../../assets/work/range-studio-field/points-job-picture-light.webp';
+import changes from '../../assets/work/range-studio-field/points-job-changes-light.webp';
+import stake from '../../assets/work/range-studio-field/stake-out-on-it-light.webp';
+
+Say a net pole is supposed to be 12 meters tall. How do you check that from the ground? I wanted the crew to be able to open the same [Range Studio](/projects/range-studio) file on an iPhone and compare the plan with what's in front of them.
+
+<div class="phones">
+	<Figure max={19} eager src={tee} alt="iPhone showing a driving range in 3D, looking away from the bays, with nets along both sides">
+		A design in 3D, seen from the bays.
+	</Figure>
+	<Figure max={19} src={coverage} alt="iPhone showing the plan of a range with colored areas for what each radar covers and names for the radars and greens">
+		The plan, with what each radar should cover.
+	</Figure>
+	<Figure max={19} src={reading} alt="iPhone showing two laser readings and two angles typed in, and a result of 12.07 meters, plus or minus 0.15, 0.07 more than the design">
+		The height of a pole from two laser readings.
+	</Figure>
+</div>
+
+I took these screenshots in the iPhone simulator using a sample range.
+
+## Measuring a pole from the ground
+
+With two laser readings and their angles, the app calculates the pole height and estimates the uncertainty. Here it came out to 12.07 meters, give or take 15 centimeters. That's close enough that a 12-meter pole would still fit the readings. You can also use a tape measure and update the design with a measured value in one tap.
+
+## Checking a survey
+
+I added support for eight survey file formats. The app lays the survey points over the plan, shows how far each one is from the design and lets you review the suggested changes one by one.
+
+<div class="phones">
+	<Figure max={19} src={picture} alt="iPhone map of surveyed points on a design. Most are green, within 5 centimeters. Two are red squares, one a meter out and one 41 centimeters out.">
+		Two points don't match the design.
+	</Figure>
+	<Figure max={19} src={changes} alt="iPhone list of changes from the survey, each with a switch: move and set the height of radar 2, move pole 2, set the height of pole 4">
+		The changes it suggests. Nothing is saved until you say so.
+	</Figure>
+	<Figure max={19} src={stake} alt="iPhone camera practice view with a green ring on the ground, reading 1.0 centimeter, on it">
+		Marking a spot through the camera. This is a practice run on made-up ground.
+	</Figure>
+</div>
+
+## Getting the phone and desktop to agree
+
+**One digit off.** The terrain files matched in test builds and differed in release builds. I traced it to Swift optimizing a sine and cosine calculation into a single operation. Roughly once in 200 calculations, the last digit changed. I kept the operations separate and all 264,539 heights now match bit for bit.
+
+**One misplaced pole.** A single survey point a meter off pulled the whole design out of alignment. The app proposed 13 changes when only four were real. Now it flags outliers and lets me line up the survey without them.
+
+## Restoring the radar settings
+
+Looking through a radar's camera means changing a few settings. I record each change on the phone before applying it, so even if the phone dies halfway through, the app knows what to restore. I've only tried this with a simulated radar.
+
+## What I've tried so far
+
+I ran an early version indoors on my iPhone and checked the map, compass and original camera view. I've only tested the newer features in the simulator. The app has 698 unit tests and 102 interface tests. I still need to take it outside with survey equipment and a real radar.

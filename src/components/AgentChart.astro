@@ -1,0 +1,230 @@
+---
+import rebuild from '../lib/rebuild.json';
+
+interface Props {
+	/** Adds a table with every bar's name and times under the chart. */
+	table?: boolean;
+}
+const { table = false } = Astro.props;
+
+const minutes = (time: string) => Date.parse(`${time}-07:00`) / 60000;
+const from = minutes('2026-12-10T12:00');
+const to = minutes('2026-12-13T06:00');
+const across = (minute: number) => `${(((minute - from) / (to - from)) * 100).toFixed(2)}%`;
+
+// Each bar goes in the lowest row that's free, so the height is the number of agents at work.
+const free: number[] = [];
+const bars = rebuild
+	.map((bar) => ({ ...bar, a: minutes(bar.start), b: minutes(bar.end) }))
+	.sort((x, y) => x.a - y.a || y.b - x.b)
+	.map((bar) => {
+		let row = free.findIndex((until) => until <= bar.a);
+		if (row < 0) row = free.length;
+		free[row] = bar.b;
+		return { ...bar, row };
+	});
+const most = free.length;
+
+const rounds = [1, 2, 3, 4].map((round) => {
+	const cards = bars.filter((bar) => bar.round === round && !bar.holds);
+	const middle = (Math.min(...cards.map((c) => c.a)) + Math.max(...cards.map((c) => c.b))) / 2;
+	return { round, count: cards.length, left: across(middle) };
+});
+const days = [
+	['Thu', 'December 10', '2026-12-10T12:00'],
+	['Fri', '11', '2026-12-11T00:00'],
+	['Sat', '12', '2026-12-12T00:00'],
+	['Sun', '13', '2026-12-13T00:00'],
+];
+
+const took = (bar: { a: number; b: number }) => {
+	const [h, m] = [Math.floor((bar.b - bar.a) / 60), (bar.b - bar.a) % 60];
+	return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
+};
+const clock = new Intl.DateTimeFormat('en-US', {
+	weekday: 'short',
+	hour: 'numeric',
+	minute: '2-digit',
+	timeZone: 'America/Phoenix',
+});
+const cards = bars.filter((bar) => !bar.holds).length;
+---
+
+<figure class="agents wide">
+	<div
+		class="plot"
+		role="img"
+		aria-label={`Timeline of four days. After three and a half hours of research and design, ${cards} cards are built in four rounds, with up to ${most} at the same time. The last round runs one card at a time.`}
+		style={`--rows:${most}`}
+	>
+		{days.slice(1).map(([, , start]) => <i class="day" style={`left:${across(minutes(start))}`} />)}
+		{
+			rounds.map(({ round, count, left }) => (
+				<span class="round" style={`left:${left}`}>
+					<b>Round {round}</b>
+					<br />
+					{count} tasks
+				</span>
+			))
+		}
+		{
+			bars.map((bar) => (
+				<i
+					class:list={['bar', { holds: bar.holds }]}
+					title={`${bar.name}, ${took(bar)}`}
+					style={`left:${across(bar.a)};width:${across(from + bar.b - bar.a)};--row:${bar.row}`}
+				/>
+			))
+		}
+	</div>
+	<div class="days" aria-hidden="true">
+		{
+			days.map(([day, date, start]) => (
+				<span style={`left:${across(minutes(start))}`}>
+					{day}
+					<span class="date">{date}</span>
+				</span>
+			))
+		}
+	</div>
+	<p class="key small">
+		<span><i class="bar" /> One task, one agent</span>
+		<span><i class="bar holds" /> Research, design, integration and fixes</span>
+	</p>
+	<figcaption><slot /></figcaption>
+	{
+		table && (
+			<details>
+				<summary>See all tasks and timings</summary>
+				<div class="scroll">
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">What</th>
+								<th scope="col">Round</th>
+								<th scope="col">Started</th>
+								<th scope="col" class="n">
+									Took
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							{bars.map((bar) => (
+								<tr>
+									<th scope="row">{bar.name}</th>
+									<td>{bar.round || 'Before'}</td>
+									<td>{clock.format(bar.a * 60000)}</td>
+									<td class="n">{took(bar)}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</details>
+		)
+	}
+</figure>
+
+<style>
+	.agents {
+		padding: clamp(0.85rem, 2vw, 1.5rem);
+		border: 1px solid var(--line);
+		border-radius: 0.875rem;
+		background: var(--surface);
+		box-shadow: var(--shadow);
+	}
+	.plot {
+		position: relative;
+		height: calc(var(--rows) * 10px + 4rem);
+		border-bottom: 3px solid var(--px-k);
+	}
+	.plot i {
+		position: absolute;
+	}
+	.day {
+		top: 0;
+		bottom: 0;
+		width: 1px;
+		background: var(--line);
+	}
+	.bar {
+		height: 8px;
+		min-width: 3px;
+		background: var(--ink);
+	}
+	.plot .bar {
+		bottom: calc(var(--row) * 10px + 2px);
+	}
+	.plot .bar:hover {
+		outline: 2px solid var(--px-o);
+	}
+	.bar.holds {
+		background: var(--green);
+	}
+	.round {
+		position: absolute;
+		top: 0;
+		translate: -50%;
+		padding-inline: 0.25rem;
+		background: var(--surface);
+		font: 400 0.875rem/1.35 var(--sans);
+		text-align: center;
+		white-space: nowrap;
+	}
+	.days {
+		position: relative;
+		height: 1.9rem;
+		font: 400 0.875rem/1.9rem var(--sans);
+		color: var(--quiet);
+	}
+	.days > span {
+		position: absolute;
+		padding-left: 0.4rem;
+		white-space: nowrap;
+	}
+	.days > span:first-child {
+		padding-left: 0;
+	}
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem 1.75rem;
+		margin-top: 0.4rem;
+	}
+	.key .bar {
+		display: inline-block;
+		width: 1.5rem;
+		margin-right: 0.35rem;
+	}
+	details {
+		margin-top: 1rem;
+		font: 400 0.9375rem/1.5 var(--sans);
+	}
+	summary {
+		width: fit-content;
+		color: var(--green);
+		cursor: pointer;
+	}
+	table {
+		margin-top: 0.75rem;
+		max-width: 44rem;
+	}
+	tbody th {
+		font-weight: 400;
+	}
+	@media (max-width: 46rem) {
+		.date {
+			display: none;
+		}
+		.round {
+			font-size: 0.75rem;
+		}
+		/* Rounds 3 and 4 are close together on a phone. */
+		.round:nth-of-type(3) {
+			translate: -62%;
+		}
+		.round:nth-of-type(4) {
+			translate: -32%;
+		}
+	}
+</style>

@@ -1,27 +1,33 @@
 ---
 import Analytics from '@vercel/analytics/astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
+import type { ImageMetadata } from 'astro';
 import BaseHead from '../components/BaseHead.astro';
-import Nav from '../components/Nav.astro';
+import Masthead from '../components/Masthead.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 interface Props {
+	full?: boolean;
+	/** Page name. Left out on the home page. */
 	title?: string;
 	description?: string;
+	image?: ImageMetadata;
+	imageAlt?: string;
 }
 
-const { title = SITE_TITLE, description = SITE_DESCRIPTION } = Astro.props;
+const { full = false, title, description = SITE_DESCRIPTION, image, imageAlt } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} />
+		<BaseHead title={title ? `${title} | ${SITE_TITLE}` : SITE_TITLE} description={description} image={image} imageAlt={imageAlt} />
 	</head>
-	<body class="min-h-screen font-sans text-fg antialiased">
-		<Nav />
-		<main>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<Masthead />
+		<main id="main" class:list={{ wrap: !full }}>
 			<slot />
 		</main>
 		<SiteFooter />

@@ -1,0 +1,77 @@
+---
+title: "Radar Bench Diagnostics"
+description: "After dozens of clean restarts in the workshop, I reproduced a radar fault by moving the clock forward."
+category: "professional"
+sprite: "chip"
+role: "Bench testing, log analysis and tools"
+when: "November and December 2026"
+status: "Cause narrowed down on the bench. No fix tested yet"
+built: "Python, Streamlit, Plotly, kernel and service logs"
+state: "Investigation"
+image: "../../assets/work/bench-diagnostics/incident-timeline.webp"
+imageAlt: "Timeline of one radar's logs with nine red error marks in just over a minute, each followed by the device coming back"
+order: 11
+updated: 2026-12-15
+---
+
+import timeline from '../../assets/work/bench-diagnostics/incident-timeline.webp';
+import shots from '../../assets/work/bench-diagnostics/shots-3d.webp';
+
+Some radars would start up with a dark status light and a blank level reading. The computer and network connection still worked. My colleagues had tried 50 to 100 restarts in the workshop without seeing it happen once.
+
+## What was different on the course?
+
+I put one of the reported radars on my bench and recorded two clean starts. I started looking for something it did at a tournament that it wouldn't do in the workshop.
+
+That radar was running test firmware that ignored its battery-backed clock. When it lost power, it woke up almost four years in the past. On my bench, the clock stayed there. In the field a time server would bring it up to date in one jump.
+
+I moved the clock forward by hand. Three seconds later the light went out.
+
+I repeated the test, changing only the size of the jump. Each time the small controller that runs the light dropped out, it left an entry in the logs.
+
+<div class="scroll">
+	<table>
+		<thead>
+			<tr><th>Clock moved forward by</th><th class="n">Tests</th><th class="n">Controller dropped out</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>1 second to 1 hour</td><td class="n">4</td><td class="n">0 times</td></tr>
+			<tr><td>1 day</td><td class="n">3</td><td class="n">0 times</td></tr>
+			<tr><td>3 days</td><td class="n">1</td><td class="n">2 times</td></tr>
+			<tr><td>7 days</td><td class="n">1</td><td class="n">2 times</td></tr>
+			<tr><td>20 days</td><td class="n">1</td><td class="n">4 times</td></tr>
+			<tr><td>30 days</td><td class="n">1</td><td class="n">3 times</td></tr>
+			<tr><td>3.9 years</td><td class="n">1</td><td class="n">8 times</td></tr>
+		</tbody>
+	</table>
+</div>
+
+In these tests, every jump of three days or more triggered a dropout. I couldn't reproduce it with a jump of a day or less.
+
+## What I think happens
+
+The radar's network chip keeps its own clock and sends the controller one pulse a second. It looks like the chip tries to catch up on every missed pulse. When I advanced the clock by a day, I counted 86,431 pulses. There are 86,400 seconds in a day. With larger jumps, the controller restarted repeatedly, six or seven seconds apart.
+
+I found the same sequence in logs from five other radars. I can reproduce the dropout by changing the clock, but I haven't proved that the extra pulses cause the restart.
+
+## A viewer for the logs
+
+Radar logs are split across several files. I wrote a viewer that recognizes each file type, lines up the timestamps and flags known problems.
+
+<Figure wide src={timeline} alt="Timeline chart with a row for each part of a radar. The USB row shows nine red error dots within a minute, each followed by the device coming back, and the controller's row shows errors and restarts over the same minute.">
+	A real radar's logs from July. The controller drops out nine times in 54 seconds, starting four seconds after the clock was set. The link with the clock only became clear in the bench tests in December.
+</Figure>
+
+It can also redraw every shot in a log in 3D. A colleague's older script gave me that idea.
+
+<Figure max={46} src={shots} alt="3D chart with 24 colored ball flights leaving four bays and landing between 105 and 233 meters away">
+	Twenty-four made-up shots from four bays.
+</Figure>
+
+## A health check for returned radars
+
+When a radar comes back for repair, one command reads its restarts, crashes, temperatures and clock without changing anything, and lists what looks wrong. I've run it 16 times on six radars. One had an internal connection that failed on seven days, and five of those were the coldest days in that part of its log. That points to something that doesn't like the cold, but I haven't tested it.
+
+## Next on the bench
+
+The repairs are still open, and I need to test a fix for the clock issue. The viewer installs on a Mac. I've checked it against real logs and still need to add automated tests.

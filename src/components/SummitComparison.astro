@@ -1,0 +1,73 @@
+---
+import Figure from './Figure.astro';
+import first from '../assets/work/summit-splat/test-v1.jpg';
+import second from '../assets/work/summit-splat/test-v2.jpg';
+import frame from '../assets/work/summit-splat/test-frame.jpg';
+
+// The same crop from the two renders and the held-out camera view.
+const views = [
+	{
+		id: 'v1', label: 'V1', src: first,
+		alt: 'V1 render of the ridge. The green bush beside the pink rocks looks soft.',
+		caption: 'V1. The leaves blend together above the rocks.',
+	},
+	{
+		id: 'v2', label: 'V2', src: second,
+		alt: 'V2 render from the same spot. More of the individual branches are visible.',
+		caption: 'V2. Look for the thin branches on the right.',
+	},
+	{
+		id: 'frame', label: 'Video frame', src: frame,
+		alt: 'The camera view shows fine branches and a much clearer mountain skyline.',
+		caption: 'The same view from the Osmo 360 video.',
+	},
+];
+---
+
+<div class="comparison wide" role="group" aria-label="Compare the same view of the ridge">
+	{views.map(({ id, label, src, alt, caption }) => (
+		<Fragment>
+			<input type="radio" id={`summit-${id}`} name="summit-comparison" checked={id === 'v1'} />
+			<label for={`summit-${id}`}>{label}</label>
+			<Figure src={src} alt={alt} max={54}>{caption}</Figure>
+		</Fragment>
+	))}
+</div>
+
+<style>
+	.comparison {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr minmax(7.25rem, 1fr);
+		gap: 0.75rem 0.4rem;
+		width: min(100%, 56rem);
+		margin-block: 2.25rem;
+		padding: clamp(0.6rem, 2vw, 1rem);
+		background: var(--wash);
+		border-radius: 0.875rem;
+	}
+	input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		clip-path: inset(50%);
+	}
+	label {
+		padding: 0.7rem;
+		color: var(--green);
+		background: var(--surface);
+		font: 600 0.9375rem/1.4 var(--sans);
+		text-align: center;
+		border-radius: var(--radius);
+		cursor: pointer;
+	}
+	label:hover { text-decoration: underline; }
+	input:checked + label { background: var(--green); color: var(--surface); }
+	input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 2px; }
+	.comparison :global(figure) {
+		grid-area: 2 / 1 / 3 / -1;
+		min-width: 0;
+		margin: 0;
+	}
+	input:not(:checked) + label + :global(figure) { display: none; }
+</style>

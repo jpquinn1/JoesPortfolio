@@ -1,27 +1,213 @@
 ---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import coast from '../assets/personal/seattle-2025/day6_OSUvsWU-036.jpeg';
+import AgentChart from '../components/AgentChart.astro';
+import Companies from '../components/Companies.astro';
+import Sky from '../components/Sky.astro';
+import TeeShot from '../components/TeeShot.astro';
+import { SOCIALS, STUDIO_URL } from '../consts';
 import Layout from '../layouts/Layout.astro';
-import TraceScene from '../components/TraceScene.jsx';
-import Hero from '../components/sections/Hero.astro';
-import About from '../components/sections/About.astro';
-import TechnicalFocus from '../components/sections/TechnicalFocus.astro';
-import FeaturedProjects from '../components/sections/FeaturedProjects.astro';
-import Contact from '../components/sections/Contact.astro';
+
+const projects = await getCollection('projects');
+const pick = (id: string) => {
+	const project = projects.find((entry) => entry.id === id);
+	if (!project) throw new Error(`The home page asks for a project called "${id}", and there isn't one`);
+	return { href: `/projects/${id}`, ...project.data };
+};
+
+const selected = [
+	{
+		...pick('ar-tracing-studio'),
+		stack: 'Swift · ARKit · Metal',
+		framed: false,
+		description: 'I built an iPhone app to trace golf shots over live video. When I corrected the camera angle by 1.46° on replay, the median gap between the line and the ball dropped from 68 pixels to 4.',
+	},
+	{ ...pick('radar-relay-iot'), stack: 'C++ · ESP32 · Azure IoT', framed: true },
+	{ ...pick('field-monitor'), stack: 'Python · React · PostgreSQL', framed: true },
+	{ ...pick('starlink-cart-mount'), stack: 'Fusion 360 · 3D printing', framed: false },
+];
+const hike = pick('summit-splat');
 ---
 
-<Layout>
-	<!-- Hero stage: ambient 3D trace background behind the intro copy -->
-	<div class="relative isolate -mt-[4.25rem] overflow-hidden">
-		<TraceScene client:only="react" />
-		<Hero />
+<Layout full>
+	<div class="hero">
+		<Sky />
+		<header class="intro wrap">
+			<h1>Hi, I’m Joe Quinn<span>.</span></h1>
+			<p>
+				I started out on the PGA TOUR’s ShotLink crew. Now I’m an operations engineer at Trackman in Phoenix,
+				building firmware and apps for golf radar.
+			</p>
+			<div class="actions">
+				<a class="button" href="#projects">See my work <span aria-hidden="true">↓</span></a>
+				<a class="button outline" href="/resume">
+					<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 1.5h8l4.5 4.4V18.5H4zM11.5 2v4.5H16M7 10h6M7 13.5h6" />
+					</svg>
+					Résumé
+				</a>
+			</div>
+		</header>
+		<TeeShot />
 	</div>
 
-	<About />
-	<TechnicalFocus />
-	<FeaturedProjects />
+	<div class="wrap">
+		<section class="section" id="projects">
+			<div class="section-heading">
+				<h2>Selected work</h2>
+				<a class="more" href="/projects">All {projects.length} projects <span aria-hidden="true">→</span></a>
+			</div>
+			<div class="picks">
+				{selected.map(({ href, title, description, image, imageAlt, stack, framed }) => (
+					<article class="pick">
+						<div class:list={['shot', { framed }]}>
+							<Image src={image} alt={imageAlt} widths={[480, 800, 1120]} sizes="(max-width: 46rem) calc(100vw - 2.5rem), 32rem" quality={80} />
+						</div>
+						<div class="pick-copy">
+							<h3>
+								<a href={href}>{title} <span aria-hidden="true">→</span></a>
+							</h3>
+							<span class="stack">{stack}</span>
+							<p>{description}</p>
+						</div>
+					</article>
+				))}
+			</div>
+		</section>
 
-	<div class="mx-auto max-w-5xl px-6">
-		<hr class="border-border/70" />
+		<section class="section">
+			<div class="section-heading">
+				<h2>Where I’ve worked</h2>
+				<a class="more" href="/resume">Full résumé <span aria-hidden="true">→</span></a>
+			</div>
+			<Companies />
+		</section>
+
+		<section class="section">
+			<div class="section-heading">
+				<h2>How I work with AI</h2>
+				<a class="more" href="/ai-coding">My process <span aria-hidden="true">→</span></a>
+			</div>
+			<p class="text">
+				I use AI agents to write most of my code. For the <a href="/projects/range-support-tool">Range Support Tool</a>
+				rebuild, I split the work into 52 tasks and ran up to 14 agents at once. I saved the code that could change a
+				real driving range’s settings for last and went through those changes one at a time.
+			</p>
+			<AgentChart>
+				Each bar is one piece of the rebuild, from December 10 to 13, 2026.
+			</AgentChart>
+		</section>
+
+		<section class="section">
+			<div class="section-heading">
+				<h2>Outside of work</h2>
+				<a class="more" href="/life">Life &amp; photos <span aria-hidden="true">→</span></a>
+			</div>
+			<div class="picks">
+				<article class="pick">
+					<div class="shot">
+						<Image src={hike.image} alt={hike.imageAlt} widths={[480, 800, 1120]} sizes="(max-width: 46rem) 90vw, 32rem" />
+					</div>
+					<div class="pick-copy">
+						<h3><a href={hike.href}>Walk the ridge in 3D <span aria-hidden="true">→</span></a></h3>
+						<p>I took a 360° camera on a hike near Phoenix. You can follow the same stretch of trail and look around as you go.</p>
+					</div>
+				</article>
+				<article class="pick">
+					<div class="shot">
+						<Image src={coast} alt="Friends looking for stones on a foggy pebble beach" widths={[480, 800, 1120]} sizes="(max-width: 46rem) 90vw, 32rem" />
+					</div>
+					<div class="pick-copy">
+						<h3><a href="/life#favorites">Photos from the West Coast <span aria-hidden="true">→</span></a></h3>
+						<p>Some of my favorite photos from trips with friends along the coast and up to Seattle.</p>
+					</div>
+				</article>
+			</div>
+		</section>
+
+		<section class="section text contact">
+			<h2>Get in touch</h2>
+			<p>
+				If you’re working on something that involves software and hardware in the field, I’d love to hear about it.
+				Email me at <a href={`mailto:${SOCIALS.email}`}>{SOCIALS.email}</a>. I also take on freelance projects through
+				<a href={STUDIO_URL}>Quinn Software Studio</a>.
+			</p>
+		</section>
 	</div>
-
-	<Contact />
 </Layout>
+
+<style>
+	.hero {
+		position: relative;
+		isolation: isolate;
+	}
+	/* The sky ends at the course, regardless of how the metrics wrap. */
+	@supports (grid-template-rows: subgrid) {
+		.hero {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto auto auto;
+		}
+		.hero :global(.tee) {
+			grid-row: 2 / 4;
+			display: grid;
+			grid-template-rows: subgrid;
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.hero :global(.sky) {
+			grid-row: 1 / 3;
+			inset: 0;
+		}
+	}
+	.intro {
+		position: relative;
+		color: #142e2c;
+		padding-top: clamp(3rem, 4.3vw, 4.5rem);
+	}
+	.intro h1 {
+		font-size: clamp(2.65rem, 5.1vw, 4.6rem);
+		letter-spacing: -0.042em;
+		line-height: 1.04;
+	}
+	.intro h1 span {
+		color: #ed651e;
+	}
+	.intro p {
+		margin: 1.25rem 0 1.6rem;
+		font-size: clamp(1.18rem, 1.55vw, 1.375rem);
+		line-height: 1.48;
+		max-width: min(39rem, 61%);
+	}
+	.actions {
+		gap: 0.75rem;
+	}
+	.button span {
+		font-size: 1.3em;
+	}
+	#projects {
+		margin-top: 3.75rem;
+	}
+	.contact h2 {
+		margin-bottom: 0.8rem;
+	}
+	@media (prefers-color-scheme: dark) {
+		.intro { color: #f1faf8; }
+		.button { background: #8ee2b9; border-color: #8ee2b9; color: #142e2c; }
+		.button.outline { color: #f1faf8; background: #172b3e80; border-color: #c4d6db; }
+		.button:hover { background: #fff; color: #142e2c; }
+	}
+	@media (max-width: 50rem) {
+		.intro p { max-width: 35rem; }
+	}
+	@media (max-width: 36rem) {
+		.intro { padding-top: 2.5rem; }
+		.intro h1 { font-size: clamp(2.1rem, 10.2vw, 3.25rem); }
+		.intro p { font-size: 1.125rem; margin: 1rem 0 1.35rem; }
+		#projects { margin-top: 2.5rem; }
+	}
+	@media (max-width: 22rem) {
+		.actions { gap: 0.5rem; }
+		.actions a { padding-inline: 0.7rem; }
+	}
+</style>

@@ -1,0 +1,180 @@
+---
+import Course from '../assets/course.svg';
+import Sprite from './Sprite.astro';
+---
+
+<div class="desert" aria-hidden="true">
+	<Course />
+	<div class="run">
+		<Sprite name="skier" scale={2} />
+	</div>
+	<!-- The near bank hides the end of the ski run. Both layers share the same coordinates. -->
+	<svg viewBox="0 0 600 108" preserveAspectRatio="none" shape-rendering="crispEdges">
+		<defs>
+			<g id="saguaro">
+				<path fill="var(--cactus)" d="M10 52V32H6V31H3V29H1V26H0V14H1V13H5V14H6V25H7V26H10V2H11V1H12V0H15V1H17V20H20V19H21V9H22V8H25V9H26V21H25V23H23V25H20V26H17V52Z" />
+				<path fill="var(--spine)" d="M14 2H16V22H21V20H23V10H25V21H24V23H22V24H16V51H14ZM4 15H6V25H7V26H10V28H6V27H4Z" />
+				<path fill="var(--rim)" d="M15 3H16V18H15ZM15 28H16V44H15ZM24 11H25V19H24ZM5 16H6V23H5Z" />
+				<path fill="var(--frost, transparent)" d="M9 4V1H11V0H12V-1H15V0H17V2H18V5H16V3H11V4ZM20 12V9H21V8H22V7H25V8H26V9H27V12H25V11H22V12ZM-1 17V14H0V13H1V12H5V13H6V14H7V16H2V17Z" />
+			</g>
+		</defs>
+		<path fill="var(--drift)" d="M0 68H16V70H32V73H45V75H62V77H79V79H105V78H119V76H135V74H149V72H161V71H178V72H192V74H209V77H226V79H242V81H267V83H303V84H353V83H390V81H415V79H446V77H467V75H487V73H513V72H532V70H549V67H563V65H580V63H600V108H0Z" />
+		<path fill="var(--bank)" d="M0 72H16V74H32V77H42V79H58V81H75V83H112V81H133V79H148V77H161V75H180V74H192V76H203V78H215V80H229V82H250V84H263V86H311V87H366V86H412V85H442V82H475V80H497V77H527V76H543V74H566V70H587V67H600V108H0Z" />
+		<g class="left">
+			<use href="#saguaro" x="18" y="36" />
+		</g>
+		<g class="right">
+			<use href="#saguaro" transform="translate(584 48) scale(-.8 .8)" />
+			<use href="#saguaro" transform="translate(542 61) scale(.35)" />
+		</g>
+		<path fill="var(--snow)" d="M0 80H11V81H24V83H38V85H56V87H67V89H92V90H128V89H145V88H163V89H183V90H203V91H245V92H312V91H369V90H431V89H465V87H506V85H523V82H537V79H554V80H568V83H584V82H600V108H0Z" />
+		<path fill="var(--drift)" d="M0 88H20V89H43V90H56V92H33V91H0ZM119 94H144V95H119ZM184 97H201V98H184ZM282 96H302V97H282ZM397 92H427V93H397ZM549 89H562V87H574V85H593V83H600V91H549Z" />
+		<path fill="var(--edge)" d="M0 101H46V102H109V101H175V102H253V103H333V102H395V101H470V102H544V100H600V108H0Z" />
+		<path fill="var(--bank)" d="M0 105H146V106H277V105H472V104H600V108H0Z" />
+	</svg>
+</div>
+
+<style>
+	.desert {
+		position: absolute;
+		inset: auto 0 0;
+		height: clamp(9rem, 18vw, 17.25rem);
+		overflow: hidden;
+		pointer-events: none;
+		--far: #efd0ac;
+		--high: #f5dcb9;
+		--haze: #c8b6a5;
+		--rock: #de916a;
+		--shade: #c57558;
+		--light: #f7b778;
+		--cap: #ffca87;
+		--foothill: #90a790;
+		--slope: #9fbd7d;
+		--bank: #76a260;
+		--drift: #a1c669;
+		--snow: #bada75;
+		--edge: #99bf60;
+		--cactus: #215e50;
+		--spine: #40805c;
+		--rim: #9bbd68;
+	}
+	:global(.winter) .desert {
+		--far: #d4cccf;
+		--high: #f9ede4;
+		--haze: #b2bbcb;
+		--rock: #e6a08a;
+		--shade: #bd7971;
+		--light: #ffc292;
+		--cap: #fff9ee;
+		--foothill: #8da5b8;
+		--slope: #f4f8fc;
+		--bank: #a6c7de;
+		--drift: #d3e5f3;
+		--snow: #fbfdff;
+		--frost: var(--snow);
+		--edge: #dceff8;
+		--cactus: #295968;
+		--spine: #46847d;
+		--rim: #91bfb0;
+	}
+	@media (prefers-color-scheme: dark) {
+		.desert, :global(.winter) .desert {
+			--far: #756b86;
+			--high: #92819a;
+			--haze: #4e5977;
+			--rock: #965d68;
+			--shade: #704a60;
+			--light: #c78277;
+			--cap: #cf9081;
+			--foothill: #344662;
+			--slope: #42625e;
+			--bank: #243f46;
+			--drift: #3a6356;
+			--snow: #4c7460;
+			--edge: #375847;
+			--cactus: #102e39;
+			--spine: #24605e;
+			--rim: #6c9986;
+		}
+		:global(.winter) .desert {
+			--high: #a597ae;
+			--cap: #dfd6e4;
+			--slope: #8ea5c3;
+			--bank: #526a90;
+			--drift: #7995b7;
+			--snow: #c2d5e7;
+			--edge: #97b5cf;
+		}
+	}
+	.desert > svg, .run {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.run { display: none; }
+	:global(.winter) .run { display: block; }
+
+	/* The origin follows the skier's boots along the ridge in course.svg. */
+	.run {
+		--px-k: #263d57;
+		--px-o: #dc4533;
+		--px-g: #9d3440;
+		--px-m: #48657f;
+		--px-l: #ffc14f;
+		animation: downhill 17s linear -7s infinite;
+		animation-play-state: var(--scene-motion, paused);
+	}
+	.run :global(.sprite) {
+		position: absolute;
+		bottom: 100%;
+		translate: -50% 0;
+		transform-origin: center bottom;
+		animation: carve 4.25s ease-in-out -1s infinite alternate;
+		animation-play-state: var(--scene-motion, paused);
+	}
+	.run::before {
+		content: '';
+		position: absolute;
+		width: 3px;
+		height: 3px;
+		left: -1rem;
+		top: -0.35rem;
+		background: white;
+		box-shadow: -5px -4px #fff9, -11px -2px #fffb;
+		animation: powder 0.8s steps(5) infinite;
+		animation-play-state: var(--scene-motion, paused);
+	}
+	@keyframes downhill {
+		0% { transform: translate(-4%, 36%); }
+		28% { transform: translate(8%, 46%); }
+		57% { transform: translate(19%, 56%); }
+		76% { transform: translate(27%, 67%); }
+		90% { transform: translate(33%, 80%); }
+		100% { transform: translate(37%, 99%); }
+	}
+	@keyframes carve {
+		from { rotate: 8deg; }
+		to { rotate: 15deg; }
+	}
+	@keyframes powder {
+		to { transform: translate(-12px, -5px); opacity: 0; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.run, .run::before, .run :global(.sprite) { animation-play-state: paused; }
+	}
+	@media (max-width: 70rem) {
+		.run :global(.sprite) { --px: 1.5px !important; }
+	}
+	@media (max-width: 50rem) {
+		.desert { height: 8.5rem; }
+		.run :global(.sprite) { --px: 1px !important; }
+		.run::before { left: -0.5rem; width: 2px; height: 2px; }
+		.right use + use { display: none; }
+	}
+	@media (max-width: 36rem) {
+		.desert { height: 6.75rem; }
+		.left { transform: translate(-21px, 20px) scale(1, 0.77); }
+		.right { transform: translate(15px, 18px) scale(1, 0.78); }
+	}
+</style>

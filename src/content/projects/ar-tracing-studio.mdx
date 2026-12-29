@@ -1,70 +1,83 @@
 ---
 title: "AR Tracing Studio"
-description: "An iOS test bench that draws a golf radar's ball traces over a live camera view, records the video with per-frame camera data, and lines the trace up on site."
-screenshot: "../../assets/projects/captures/ar-tracing-studio.jpg"
-screenshotAlt: "Three iPhone screens from AR Tracing Studio: a ball trace being recorded, the frame-pump debug overlay and a recorded session's details"
-cardVideo:
-  src: "/projects/ar-tracing-studio/practice-camera.mp4"
-  poster: "../../assets/projects/ar-tracing-poster.jpg"
-  label: "Traces on the practice camera · 10 sec"
+description: "I built an iPhone app that uses Trackman radar data to trace a golf ball’s flight over live video."
 category: "professional"
-role: "Design & development"
-status: "R&D prototype · first device run"
-highlights:
-  - "Metal trace renderer over the live ARKit camera"
-  - "HEVC recording with per-frame pose and intrinsics"
-  - "Shot feed, replay server and fault injection"
-tools:
-  - "swift"
-  - "arkit"
-  - "metal"
-  - "python"
-tags:
-  - "Camera & AR"
-  - "Real-time rendering"
-  - "Device networking"
-order: 0
-featured: true
-mediaNote: "Real simulator recording. In the simulator, a drawn “practice camera” stands in for ARKit and a built-in feed supplies made-up shots; the app labels both on screen. The tee-line scene behind the phones is a generated backdrop."
-gallery:
-  - image: "../../assets/projects/captures/ar-tracing-recording.jpg"
-    alt: "AR view recording a session, with a red ball trace and a live frame counter"
-    caption: "Recording a session: the trace is drawn live while frames and dropped frames are counted."
-  - image: "../../assets/projects/captures/ar-tracing-debug.jpg"
-    alt: "AR view with the debug overlay showing frame rate, encode time, GPU time and skipped frames"
-    caption: "The debug overlay reads the frame pump: frame rate, encode and GPU time, skipped frames, camera format and the calibration in use. Simulator figures, not phone measurements."
-  - image: "../../assets/projects/captures/ar-tracing-session.jpg"
-    alt: "Session details listing length, messages, events, shots, size and a 1920 by 1080 HEVC camera track"
-    caption: "A recorded session: 712 frames of HEVC video, the raw messages and events, and the calibration that was kept."
+sprite: "phone"
+role: "Design, code and field testing"
+when: "November and December 2026"
+status: "Research prototype, tested on a golf course with a real radar on November 18, 2026"
+built: "Swift, SwiftUI, ARKit and LiDAR, Metal, AVFoundation, Python"
+state: "Tested on a golf course"
+image: "../../assets/work/ar-tracing-studio/shot-7-wide.jpg"
+imageAlt: "An orange line shows a golf ball's flight rising over a lake and dropping onto a green in front of a row of trees"
+order: 1
+updated: 2026-12-18
 ---
 
-## Context
+import live from '../../assets/work/ar-tracing-studio/shot-7-live.mp4';
+import livePoster from '../../assets/work/ar-tracing-studio/shot-7-live.jpg';
+import traced from '../../assets/work/ar-tracing-studio/shot-7-traced.mp4';
+import tracedPoster from '../../assets/work/ar-tracing-studio/shot-7-traced.jpg';
 
-A radar measures a golf ball's flight in its own coordinate system. A camera sees the same shot from somewhere else. To draw the radar's trace convincingly over live video, the app has to know where the phone is, how its lens projects the world and when each frame was captured, and it has to keep up with the camera.
+I wanted to see if I could film a shot from behind the tee, move around with my phone and still get the line to follow the ball. The radar already knew where the ball was. I had to figure out where my camera was pointing.
 
-AR Tracing Studio is an internal test bench for trying calibration methods, trace styles and live data flows. It follows the earlier [radar-to-video calibration](/projects/radar-golf-trace-calibration) prototype, which worked with recorded footage. This app works live, on a phone.
+<div class="phones">
+	<Clip max={19} src={live} poster={livePoster} label="Screen recording of the app. A golfer hits a tee shot over a lake and a red line follows the ball up and down to the far side.">
+		I filmed shot 7 from six and a half meters away. The red line is what I saw on my phone as the radar tracked the ball.
+	</Clip>
+	<Clip max={19} src={traced} poster={tracedPoster} label="The same tee shot with an orange line that follows the ball to the green, and a panel showing ball speed 124.6 mph, launch angle 15.0 degrees, spin 7,021 rpm, height 104 feet and carry 147.8 yards">
+		I corrected the camera direction afterward and used a separate program on my Mac to draw the orange line on the same video.
+	</Clip>
+</div>
 
-## What I built
+## How it works
 
-- **Shot feed:** a WebSocket client on Apple's Network framework, connecting to a radar or a radar service. Every raw message is written to disk before it is decoded. Shots are assembled into trajectories and resampled for drawing.
-- **Metal trace renderer:** up to six traces, one instanced draw call each, composited over the camera image with no per-frame allocation. A test checks the GPU projection against a CPU reference model and keeps it within about a hundredth of a pixel, from 2 m out to 300 m.
-- **Frame pump:** ARKit frames go to the recorder first and the renderer second. If the GPU is busy, a frame is skipped for drawing but never for recording. Every drop and every thermal change is logged as an event.
-- **Recording:** HEVC through AVAssetWriter, written in one-second fragments so a crash keeps what came before. Alongside the video, a per-frame log stores the ARKit timestamp, camera pose, intrinsics, tracking state and exposure, which is what a later redraw of the traces will need.
-- **On-site alignment:** mark the ball's spot (held by an ARKit anchor), aim down the range, check a launch in pixels, then nudge. Two calibrations can be drawn at once for comparison.
-- **Camera math:** a pinhole model with five-term Brown–Conrady lens distortion, undistortion by Newton iteration, and a least-squares level-frame solver.
-- **Testing without a radar:** a replay server with fault injection (a dropped link, a peer that never acknowledges, a feed that goes silent), a dozen scripted scenarios, and a drawn practice camera for the simulator.
-- **Field tooling:** a Python shot logger with no dependencies. It includes its own TLS WebSocket client, written against RFC 6455, for listening to a feed directly.
+1. I mark the ball on screen and point the app down the hole.
+2. ARKit and LiDAR track the phone as I move around the tee.
+3. The radar sends the shot data over the network while the ball is still in the air.
+4. The app lines up the start of the flight with the ball I marked and draws the trace over the video.
 
-## Design decisions
+I save a clean 4K recording and the data behind the trace so I can replay the shot and check my work.
 
-Recording comes before rendering. A trace can be redrawn from saved data, but a dropped camera frame is gone, so the frame pump protects the recorder and lets the overlay skip frames instead.
+## What the first test showed
 
-The app tells you what it doesn't know. Test shots are labelled, and impact times derived from the launch are marked as estimates. The simulator's practice camera says on screen that it is a drawing and not AR.
+I came back with two shots that had both video and radar data. I went through each 2160 × 3840 recording frame by frame and measured the gap between the line and the ball wherever I could see it. The gaps below are the medians.
 
-I plan the work as small task cards with explicit acceptance checks. AI coding agents implement many of them; I review and accept the results against the tests and a written decision log. The Swift package has 508 tests, and CI runs SwiftLint, the tests, a simulator build and an unsigned device build on every change.
+<div class="scroll">
+	<table>
+		<thead>
+			<tr><th>Measurement</th><th class="n">Shot 5</th><th class="n">Shot 7</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Ball speed</td><td class="n">98.6 mph</td><td class="n">124.6 mph</td></tr>
+			<tr><td>Carry</td><td class="n">104.7 m</td><td class="n">135.2 m</td></tr>
+			<tr><td>Line to ball, as recorded</td><td class="n">101 px</td><td class="n">68 px</td></tr>
+			<tr><td>Line to ball, direction corrected</td><td class="n">6 px</td><td class="n">4 px</td></tr>
+			<tr><td>Error in the direction</td><td class="n">2.21°</td><td class="n">1.46°</td></tr>
+		</tbody>
+	</table>
+</div>
 
-## Where it stands
+The phone tracked my movement well. I was off by just 1.46° when I lined up shot 7 by eye. Over 135 meters, that angle could put the line more than three meters to the side. Correcting it brought the median gap down from 68 pixels to 4.
 
-The first run on a phone, an iPhone 17 Pro Max, happened indoors in November 2026, against a local shot server. The picture stayed upright in every orientation. A demo trace started where the spot had been marked and stayed in place as the phone moved. The far end of the trace looked high, which is not yet explained. Trace accuracy has not been measured, and the app has not yet traced a real ball from a live radar.
+## Letting the first second of flight set the direction
 
-Still to come: radar-and-ball site calibration, redrawing and exporting a session with the trace burned in, a stationary external camera, and proper time sync between the radar and the camera.
+I added a way to line up the shot automatically. The app finds the ball on the grass, listens for the strike and tracks the ball for the first second. It then calculates the camera direction that best fits both the video and the radar data.
+
+When I replayed both shots on my Mac at normal speed, the app had an answer 1.23 seconds after impact. The trace was then 17 to 18 pixels from the ball. I used those same two shots to develop the feature, so I still need to try it on new ones.
+
+## What I had to debug on the way
+
+**Eight minutes without a shot.** My app connected and passed every check. Another program was showing shots, and mine hadn't seen a single one. I looked at how the other program listened and found a separate feed where the radar sent shots on its own. I switched to that feed and got five shots in the next five minutes.
+
+**A close fit at the wrong angle.** Using the later part of the flight, I could get within six pixels and still have the direction wrong. That's why I use the first second and check it against a second, rougher estimate.
+
+**The radar delay.** The first message arrives about 0.9 seconds after impact. To keep the line on the ball, I added a second video feed that runs 1.5 seconds behind. Each frame uses only the data available when it's shown.
+
+## What I still need to test
+
+I've tried the prototype on one course with one radar. I still need to test the automatic alignment live on a phone and compare the end of the trace with the ball's actual landing spot.
+
+For now, I can run 557 automated tests on my Mac and replay 14 scenarios, including a radar that goes silent. I'm also using this work in [Trace Creator](/projects/trace-creator), a prototype for filming your own shots at the range.
+
+<p class="small quiet">TRACKMAN® and the Tracer Logo are registered trademarks of Trackman A/S.</p>

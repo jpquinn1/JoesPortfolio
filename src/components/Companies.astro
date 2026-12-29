@@ -1,0 +1,79 @@
+---
+import { Image } from 'astro:assets';
+import pgaTour from '../assets/logos/pga-tour.png';
+import trackman from '../assets/logos/trackman.png';
+
+const companies = [
+	{
+		logo: trackman,
+		name: 'Trackman',
+		dates: 'March 2026 – Present',
+		role: 'Operations Engineer',
+		what: 'I work with the range and broadcast teams. I’ve built everything from a desktop app for planning radar coverage to the mounts we put on golf carts.',
+		href: '/projects/range-studio',
+		link: 'Range Studio',
+	},
+	{
+		logo: pgaTour,
+		name: 'PGA TOUR ShotLink',
+		dates: 'May 2024 – February 2026',
+		role: 'Field Technician, then Technical Support Analyst',
+		what: 'After a season setting up equipment at tournaments, I joined the development team and built tools to update that equipment remotely.',
+		href: '/projects/iot-edge-fleet-tooling',
+		link: 'Raspberry Pi Fleet Tooling',
+	},
+];
+---
+
+<ul class="companies">
+	{
+		companies.map(({ logo, name, dates, role, what, href, link }) => (
+			<li>
+				<div>
+					<Image src={logo} alt={`${name} logo`} height={56} densities={[1, 2, 3]} />
+					<div>
+						<h3>{name}</h3>
+						<span class="small quiet">{dates}</span>
+					</div>
+				</div>
+				<p class="small">{role}</p>
+				<p>{what}</p>
+				<a class="more" href={href}>{link} <span aria-hidden="true">→</span></a>
+			</li>
+		))
+	}
+</ul>
+<p class="marks quiet">
+	TRACKMAN® and the Tracer Logo are registered trademarks of Trackman A/S.
+	PGA TOUR and the Swinging Golfer are registered trademarks of PGA TOUR, Inc.
+</p>
+
+<style>
+	.companies {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+		gap: 1.5rem 3rem;
+		list-style: none;
+		padding: 1.75rem;
+		background: var(--wash);
+		border-radius: 0.875rem;
+	}
+	li {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		gap: 0.75rem;
+	}
+	li > div {
+		display: flex;
+		gap: 1rem;
+		align-items: center;
+	}
+	img { width: auto; height: 3.5rem; }
+	p.small { font-weight: 600; }
+	a { margin-top: auto; align-self: start; }
+	.marks { margin-top: 0.8rem; font: 400 0.75rem/1.5 var(--sans); }
+	@media (max-width: 46rem) {
+		.companies { padding: 1.25rem; gap: 2rem; }
+	}
+</style>

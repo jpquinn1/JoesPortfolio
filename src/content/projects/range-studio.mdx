@@ -1,74 +1,81 @@
 ---
 title: "Range Studio"
-description: "A desktop app for designing driving ranges: lay out bays, radars and infrastructure on real terrain, simulate every shot, and hand contractors a plan."
-screenshot: "../../assets/projects/captures/range-studio-framed.jpg"
-screenshotAlt: "Range Studio's 3D infrastructure view of an example range among surrounding buildings, with a second window showing terrain, nets and radars"
-cardVideo:
-  src: "/projects/range-studio/range-studio-reel.mp4"
-  poster: "../../assets/projects/range-studio-reel-poster.jpg"
-  label: "Terrain, wiring & surroundings in 3D · 11 sec"
+description: "Before we install a radar, we can use my desktop app to see which shots it might miss on a 3D driving range."
 category: "professional"
-role: "Application design & development"
-status: "Internal beta · v0.1.16"
-highlights:
-  - "Plan, profile and 3D views of one site model"
-  - "Infrastructure drafting with connection checks"
-  - "Signed releases plus a 125-video tutorial suite"
-tools:
-  - "typescript"
-  - "react"
-  - "python"
-  - "fastapi"
-tags:
-  - "Desktop software"
-  - "Geospatial & 3D"
-  - "Simulation integration"
-order: 2
-featured: true
-mediaNote: "Clips from the tutorial suite, recorded by driving the real app against example and fictional ranges. Map and terrain attributions are kept as the app shows them."
-gallery:
-  - image: "../../assets/projects/captures/range-studio-framed.jpg"
-    alt: "Range Studio's infrastructure view and a terrain view, framed over a driving range at dusk"
-    caption: "The Infrastructure view in 3D, and a fictional range rebuilt on fetched terrain. The dusk range behind the windows is a generated backdrop."
-  - image: "../../assets/projects/captures/range-studio-connections.jpg"
-    alt: "Connections panel listing which radars have power and data along the drafted routes"
-    caption: "Drafting checks itself: Connections reports which radars have power and data along the routes, and which route ends are connected to nothing."
-  - image: "../../assets/projects/captures/range-studio-terrain.jpg"
-    alt: "Terrain panel showing the elevation source, grid size, origin datum and credit"
-    caption: "Fetched terrain shows its source, grid, datum and credit, so the heights under a design are traceable."
-  - image: "../../assets/projects/captures/range-studio-environment.jpg"
-    alt: "3D view of buildings around a site, with a popover showing where one building's height came from"
-    caption: "Surrounding buildings and trees come from open map data. Each one says where its height came from, and none of them feed the simulation."
-  - image: "../../assets/projects/captures/range-studio-profile.jpg"
-    alt: "Profile view showing radar coverage, terrain and simulated ball flights from a bay"
-    caption: "The profile view: ground, each radar's beam and the simulated flights from one bay, with an exaggerated vertical scale for small slopes."
-  - image: "../../assets/projects/captures/range-studio-surroundings.jpg"
-    alt: "Photorealistic 3D city tiles around an example range"
-    caption: "Photorealistic 3D surroundings for context, with an adjustable fit to the project's own terrain."
+sprite: "laptop"
+role: "I design and build the app. The radar simulation inside it belongs to another team"
+when: "Since July 2026"
+status: "Internal beta 0.1.23, released December 28, 2026"
+built: "TypeScript, React, deck.gl, MapLibre, WebCodecs, Python, FastAPI, NumPy, Azure Pipelines"
+state: "Internal beta"
+image: "../../assets/work/range-studio/3d-shots-light.webp"
+imageAlt: "Three-dimensional model of a driving range with hundreds of simulated shots, most drawn green for covered and a few red for not covered"
+order: 4
+updated: 2026-12-28
 ---
 
-## Context
+import shots from '../../assets/work/range-studio/3d-shots-light.webp';
+import plan from '../../assets/work/range-studio/plan-coverage-light.webp';
+import reasons from '../../assets/work/range-studio/results-reasons.webp';
+import profile from '../../assets/work/range-studio/terrain-profile.webp';
+import infrastructure from '../../assets/work/range-studio/infrastructure.webp';
+import flythrough from '../../assets/work/range-studio/flythrough.mp4';
+import flythroughPoster from '../../assets/work/range-studio/flythrough.jpg';
 
-Range designers and installers need to show a customer and a contractor how a driving range will work on their site, and how it will be built. Range Studio brings the site's terrain, bays, radars, nets and infrastructure into one model. It then runs simulated shots to check radar coverage before anything is installed.
+If a radar is in the wrong spot, a net, a building or even a rise in the ground can get in the way. I wanted to know which bays would have trouble while we could still move the radar on a map.
 
-## What I built
+<Figure wide eager src={shots} alt="Range Studio showing a driving range in 3D. Around 290 simulated shots rise from the bays. Most are green, and a group on the right side is red. A bar at the bottom says Fail, 26 of 288 shots not covered.">
+	In this example, the radars missed 26 of 288 simulated shots. You can see a cluster of them in red on the right.
+</Figure>
 
-- **One site model, several views:** plan, profile, split and 3D views of the same geometry. The 3D view includes a flythrough.
-- **Infrastructure drafting:** huts, power and fibre routes connected at both ends, posts on nets and walls, and radar poles. A Connections check reports which radars have power and data.
-- **Terrain and surroundings:** public elevation data with its source and datum shown, buildings and trees from open map data, and photorealistic 3D tiles that can be fitted to the project's own ground.
-- **Results:** quick and full simulations, a Pass/Fail coverage verdict, per-shot problems, a trajectory inspector, shot profiles, and PDF, spreadsheet and image reports.
-- **Shared projects:** Microsoft sign-in, SharePoint and OneDrive folders, history and versions, so a team works from the same copy.
-- **Delivery:** Azure Pipelines builds a notarized macOS app and a Windows installer. Range Studio ships both inside the support tool's beta and on its own.
-- **Tutorial suite:** 13 sections, 87 lessons and 125 short captioned videos, about 45 minutes in all. I built tooling that drives the real web UI in headless Chrome over the DevTools protocol, then draws the window frame, cursor, callouts, captions and zoom. The same tooling builds a searchable guide site with an interactive guide to the window's controls.
+## How it works
 
-## Design decisions
+I start with terrain from a survey or public elevation data. I draw in the bays, nets, buildings and radars, then run the simulation. The plan, side view, split view and 3D view share one model, so I can move a radar in one view and see the change in all four.
 
-The React interface runs with a local Python service inside a desktop shell. Long-running simulation and terrain work stays out of the editing loop. Saved results carry their inputs and engine context, so a report can explain what produced it.
+<Figure wide src={plan} alt="Plan view of the same range from above with three colored coverage areas, an outline of the site, and red lines for shots that failed">
+	The plan. Each color is what one radar can see a meter above the ground.
+</Figure>
 
-The radar simulation itself belongs to another team's shared engine. Only one adapter module may import it, and CI enforces that boundary. My work is the application around it: the domain model, editing, geospatial and 3D views, reporting, sharing and release.
+Once I know a design fails, I need to know what to move. I built the results page to show which bays lost shots, why they were lost and where each shot went.
 
-Visual context and engineering inputs are kept separate. Photoreal tiles, buildings and trees help people understand a site, but they never quietly change the model that gets simulated.
+<Figure wide src={reasons} alt="Results page headed Why shots aren't covered. It lists weak signal at launch for 20 of 288 shots and poor tracking for 6 of 288, with the bays affected and buttons to show them on the plan.">
+	Of those 26 shots, 20 had a weak signal at launch and six had tracking problems. I can jump straight to any of them on the plan.
+</Figure>
 
-## Where it stands
+<Figure wide src={profile} alt="Side view with three shaded radar beams over a gently rising ground line, with green ball flights passing through them and a tall net on the right">
+	The side view. It shows whether a ball climbs out of a radar's beam.
+</Figure>
 
-Range Studio is in internal beta. Version 0.1.16, released in November 2026, is used by internal testers on macOS and Windows. The web and Python code have about 4,600 and 9,000 automated tests. Some results are not yet validated: the reference shot sets are waiting on an engine-side update before the Pass rule can be checked against them.
+I also added the huts, posts, power lines and fiber routes the installers need. The app flags any radar missing a power or data connection.
+
+<Figure wide src={infrastructure} alt="Plan of the same range with cable routes drawn as dotted lines, and a panel saying 2 of 3 radars have power and data, radar 3 has no data">
+	The plan shows power and fiber routes. Radar 3 is still missing a data cable.
+</Figure>
+
+## Working on a design together
+
+When I open a teammate's design from our shared folder, I can review it, work on a copy or edit the original. If I lose my connection, the app keeps my changes on my computer and tries to upload them later, even after a restart.
+
+I can export the design as a PDF report, a spreadsheet, still images or a fly-through video up to 4K.
+
+<Clip wide src={flythrough} poster={flythroughPoster} label="The camera moves along a row of numbered bays while shots fly, each labeled with its club and ball speed. It then climbs over the range as every shot flies at once.">
+	A fly-through I exported from the same sample range. Each ball follows its simulated flight.
+</Clip>
+
+## Bugs I had to track down
+
+**A missing save.** Two versions of a design share an ID. I was using that ID to store pending uploads, so opening one version could discard a save from another. I now store them separately. To check my test coverage, I also undid 80 fixes one at a time and verified that each one tripped a test.
+
+**A range 220 meters below ground.** A public elevation service went down and Google's 3D scenery ended up about 220 meters above my model. I added a way to measure the ground from above, skip buildings and align the two surfaces. In a test with simulated scenery, that brought the error down from 3.45 meters to 2 millimeters.
+
+**Gray skies on a Mac.** Dark skies washed out when I exported a video. The browser reported a full brightness range, but the Mac encoder wrote something different. My automated tests used another browser that got it right. I now read the setting from the encoded video.
+
+**Meters divided by miles per hour.** I found a unit mix-up in the simulation that put a measurement about 2.2 meters from the bay when it belonged at 5. I reported it to the team that owns the simulation and they fixed it.
+
+## Who built what
+
+I designed the app and used [AI coding agents](/ai-coding) to build it. I set the requirements, review changes and test the results. A colleague added overhead radar support and the first pass-or-fail rule. Another team built the radar simulation. I kept all communication with it in one small module.
+
+## Internal beta
+
+A few teammates and testers use the beta on Mac and Windows. We ran 5,994 interface tests and 9,784 Python tests for the last release. I still need to compare predicted coverage with actual shots on a finished range. I'm also working on [an iPhone app for checking the design on site](/projects/range-studio-field).
