@@ -5,6 +5,16 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/blog",
+      "destination": "/life",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:path*",
+      "destination": "/life",
+      "permanent": true
+    },
+    {
       "source": "/studio",
       "destination": "https://quinnsoftwarestudio.com/",
       "permanent": true

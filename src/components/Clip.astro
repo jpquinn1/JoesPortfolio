@@ -1,0 +1,35 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import { sizeOf } from '../lib/image';
+
+interface Props {
+	/** URL of an .mp4 file, usually from `import clip from '….mp4'`. */
+	src: string;
+	poster: ImageMetadata;
+	/** What the video shows, for people who cannot see it. */
+	label: string;
+	wide?: boolean;
+	/** Largest width on screen, in rem. */
+	max?: number;
+}
+
+const { src, poster, label, wide = false, max } = Astro.props;
+const { width, height } = sizeOf(poster);
+const column = max ?? (wide ? 66 : 39);
+const still = await getImage({ src: poster, width: Math.min(width, column * 32), format: 'webp', quality: 80 });
+---
+
+<figure class:list={{ wide }} style={max ? `max-width:${max}rem` : undefined}>
+	{/* Nothing downloads until someone presses play. */}
+	<video
+		src={src}
+		poster={still.src}
+		width={width}
+		height={height}
+		aria-label={label}
+		controls
+		playsinline
+		preload="none"></video>
+	{Astro.slots.has('default') && <figcaption><slot /></figcaption>}
+</figure>

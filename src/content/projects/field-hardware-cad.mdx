@@ -1,71 +1,69 @@
 ---
-title: "Field Hardware Prototypes"
-description: "CAD for the hardware around the software: ESP32 radar power-control enclosures with their own mains circuit boards, and 3D-printed mounts for field networking gear."
-screenshot: "../../assets/projects/captures/field-hardware-cad.jpg"
-screenshotAlt: "Six CAD renders: a radar retrofit enclosure open and closed, a relay circuit board, a braced cart mount, a tablet handle mount and a router bracket"
+title: "Field Hardware"
+description: "I designed and wired a prototype enclosure for the controller that restarts a driving range radar remotely."
 category: "professional"
-role: "Mechanical & electrical design"
-status: "Design & fit studies"
-highlights:
-  - "ESP32 + UPS enclosures with clearance checks"
-  - "Two KiCad mains boards with spacing checks by net class"
-  - "Printed ASA mounts iterated from field constraints"
-tools:
-  - "fusion360"
-  - "cadquery"
-  - "kicad"
-  - "python"
-tags:
-  - "Hardware prototyping"
-  - "CAD"
-  - "PCB design"
-order: 3
-featured: true
-mediaNote: "Renders exported from the actual CAD models: CadQuery and KiCad for the enclosures and boards, Fusion 360 for the mounts. The blurred range behind them is a generated backdrop."
-gallery:
-  - image: "../../assets/projects/cad/retrofit-open-iso.png"
-    alt: "Open radar retrofit enclosure with an Olimex ESP32 PoE board, relay, IEC inlet and outlet, RJ45 hood and cord grip labelled"
-    caption: "A radar retrofit box with its lid off: an ESP32 PoE controller on a raised shelf, the relay, the IEC power inlet and outlet, and a sealed RJ45 hood."
-  - image: "../../assets/projects/cad/retrofit-under-shelf.png"
-    alt: "Top view under the shelf showing the Li-ion UPS board, 18650 cell, relay driver and 5 V supply"
-    caption: "Under the shelf: a load-sharing Li-ion UPS with an 18650 cell and thermistor, the relay driver and the 5 V supply."
-  - image: "../../assets/projects/cad/relay-deck-iso.png"
-    alt: "KiCad 3D render of the relay deck circuit board with relay, fuses, flyback diode and indicator LED"
-    caption: "The relay deck from KiCad. It switches both poles, so the radar stays powered while the coil is off. It carries the fuses, a flyback diode and a “radar off” LED."
-  - image: "../../assets/projects/cad/mains-carrier-iso.png"
-    alt: "KiCad 3D render of the mains carrier board holding an enclosed 5 V power supply module"
-    caption: "The mains carrier holds the 5 V supply. Both boards passed scripted creepage and clearance checks by net class; they are designed but not yet built."
-  - image: "../../assets/projects/cad/cart-braced.png"
-    alt: "Fusion 360 render of a braced pole mount clamped to a cart basket with straps"
-    caption: "A braced mast mount for a cart's basket. Carts change weekly and can't be measured in advance, so the design adjusts on the cart rather than relying on custom shims."
-  - image: "../../assets/projects/cad/cart-foot-detail.png"
-    alt: "Detail render of a slotted ASA foot plate with a threaded brace rod and clamp"
-    caption: "The slotted ASA foot of the selected design, with a steel brace and standard through-bolt."
-  - image: "../../assets/projects/cad/tablet-mount-iso.png"
-    alt: "Render of a tablet handle mount with a flat base plate and four mounting holes"
-    caption: "A handle mount for a field tablet, modelled in Fusion 360 and sliced for printing in ASA."
-  - image: "../../assets/projects/cad/router-plate-drawing.png"
-    alt: "Dimensioned drawing of a slotted router plate showing bolt slots and mounting holes"
-    caption: "A slotted router plate, drawn from the manufacturer's bracket drawing so the bolts land wherever the holes fall."
+sprite: "printer"
+role: "Mechanical design, electrical layout and prototype assembly"
+when: "November and December 2026"
+status: "One prototype wired and powered on the bench. None installed"
+built: "CadQuery, Fusion 360, KiCad, Blender, Bambu Studio"
+state: "On the bench"
+image: "../../assets/work/field-hardware/assembly.webp"
+imageAlt: "Drawing of a steel box with a network switch, controller, relay and power supplies, next to an exploded view with six numbered parts"
+order: 10
+updated: 2026-12-15
 ---
 
-## Context
+import plate from '../../assets/work/field-hardware/plate-wired.jpg';
+import assembly from '../../assets/work/field-hardware/assembly.webp';
+import power from '../../assets/work/field-hardware/power-and-network.webp';
+import bench from '../../assets/work/field-hardware/bench-plate.webp';
+import board from '../../assets/work/field-hardware/relay-board.webp';
 
-Software that controls equipment in the field also needs a box to live in, a power supply, and somewhere to mount the network gear. In these projects I took the hardware side as far as accurate CAD, bills of materials and print-ready files. That way it can be built and reviewed with the constraints already worked out.
+The controller for [Radar Relay](/projects/radar-relay-iot) goes between the radar and its power source. I needed room in the box for the controller, a relay, two power supplies, fuses and a network switch. I also needed the controller and the network to stay up while the radar restarted.
 
-## What I built
+<Figure wide max={44} eager src={plate} alt="Metal plate with a black network switch, two gray power supplies, a row of terminals, a relay and a red controller board, joined by black, white, red and blue wires. Small green and blue lights are on.">
+	The first plate, wired and switched on. No radar is connected to it yet.
+</Figure>
 
-- **Radar retrofit boxes:** pole-mounted connection boxes that sit between a range radar and its site power and network. They let the fleet power-cycle the radar through a relay and report a loss of mains on backup power. There are four variants: supercaps, an ESP32-S3 with a UPS and a network switch, an industrial ESP32 PoE board with a Li-ion UPS, and a DIN-rail carrier for existing connection boxes.
-- **Mains circuit boards:** a mains carrier and a relay deck in KiCad, with Gerbers, a BOM and a build package. Scripted checks cover creepage and clearance by net class, board edges, screw heads and the fit of each board in the enclosure CAD.
-- **Scripted CAD:** the enclosures are CadQuery models. Revisions come from changing parameters, and the fit checks run again each time. One check keeps the mains terminals at least 15 mm from the ESP32's antenna, even at the worst seating tolerance.
-- **Field mounts:** Fusion 360 designs for mounting a satellite internet mast on cart baskets, an outdoor router on small poles, and a tablet on a handle. Each comes with fit checks in Fusion, slicing for ASA, and purchase lists.
+<Figure wide src={assembly} alt="Left, the open steel box with everything mounted inside. Right, the same parts pulled apart and numbered: protective covers, controller and driver, network switch, relay with fuses and supplies, backplate and rails, and steel enclosure.">
+	This is the eleventh version and the first one I've wired. I could buy every part that goes inside it.
+</Figure>
 
-## Design decisions
+## What happens when the controller loses power
 
-The enclosures follow the same fail-safe rule as the [radar relay firmware](/projects/radar-relay-iot): the relay's normally closed contacts keep the radar powered when the controller is off or missing. The DIN-rail variant keeps all mains wiring on listed DIN parts and metal rail, so no mains voltage touches printed plastic.
+<Figure wide src={power} alt="Diagram of power and network through the box. Site power splits into a fused line through the relay to the radar and a separate fused line to the two power supplies, which run the controller and the network switch.">
+	Power is orange and green, network is blue. The supplies branch off before the relay.
+</Figure>
 
-Each mount revision is recorded with the field constraint that drove it. Released kits are withdrawn when a constraint changes, rather than being patched in place.
+I put the controller and network switch on a separate branch ahead of the relay. That keeps both online through a radar restart.
 
-## Where it stands
+The relay supplies power to the radar in its resting position. It takes a working controller to switch it off.
 
-The retrofit boxes are CAD fit studies. They have not been printed or bench-tested. The mains boards are designed and checked but not ordered, and they stay bench-only until someone qualified has reviewed them. Earlier mount parts have been printed. The hardware for the selected cart-mount design is in hand, and field testing is next. None of this is presented as certified or licensed engineering.
+## What changed when I built it
+
+**I trusted a photo.** I used a picture to place the corner nuts 10 millimeters from the edges of the plate in CAD. On the real thing they were about 20 millimeters in. The controller and one of the power supplies would have landed right on top of them, so I moved three groups of parts.
+
+**The covers took three tries.** The first set hit those same nuts. The second needed about $125 of standoffs and eight more holes in every plate. The third clips onto posts on a rail that was there already.
+
+**I had to redo the wiring.** I hadn't decided which terminal each wire should reach. I turned the relay around and laid out the connections to face the parts they came from.
+
+<Figure max={40} src={bench} alt="Render of a blue plate with the controller, relay, terminals and a power supply mounted on a metal rail">
+	A plate for testing the parts outside the box, rendered from the CAD model.
+</Figure>
+
+## A version I didn't build
+
+Earlier on, I drew up 3D-printed boxes and two custom circuit boards, one for the 5-volt supply and one for the relay. I modeled the boxes in code so changing a dimension rebuilds the model and reruns the checks. One check keeps the mains terminals at least 15 millimeters from the controller's antenna.
+
+<Figure max={34} src={board} alt="Render of a small green circuit board with a large black relay, two fuses, a red light and a few small parts">
+	The relay board, drawn in KiCad.
+</Figure>
+
+I left both boards at the design stage. The mains design still needs a qualified review.
+
+## Bench testing
+
+I ordered parts for five boxes at about $245 each, excluding the network switch. I wired one plate and powered it on the bench without a radar connected. I still need to measure the startup current of a radar and evaluate the enclosure outdoors. I haven't released the design for installation.
+
+For a piece of hardware we used on the course, see my [Starlink cart mount](/projects/starlink-cart-mount).

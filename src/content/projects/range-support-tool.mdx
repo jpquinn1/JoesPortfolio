@@ -1,56 +1,75 @@
 ---
-title: "Range Support Tool 2"
-description: "A team-built tool for verifying site mappings and troubleshooting radar tracking, with my contributions to radar controls, macOS releases and beta CI/CD."
-screenshot: "./range-support-tool-overview.svg"
-screenshotAlt: "Range Support Tool 2 workflow illustration"
+title: "Range Support Tool"
+description: "I help maintain Trackman’s desktop app for troubleshooting driving ranges. I built a Windows beta of the next version in seven days."
 category: "professional"
-role: "Contributor & macOS release maintainer"
-status: "Ongoing maintenance"
-highlights:
-  - "Radar API and camera exposure controls"
-  - "macOS signing and notarization"
-  - "Beta release CI/CD maintenance"
-tools:
-  - "python"
-  - "qt"
-  - "azure"
-  - "aws"
-  - "git"
-tags:
-  - "Team contribution"
-  - "Desktop releases"
-  - "Support tools"
-order: 7
-featured: true
-mediaNote: "Contribution map showing the release and integration areas I maintain."
-gallery:
-  - image: "../../assets/projects/captures/range-support-tool.png"
-    alt: "Range Support Tool native launcher showing support applications and the Range Sim Studio entry"
-    caption: "The shared tool's native launcher, including the Range Studio entry. Rendered locally without service connections; my work covers selected integrations and macOS delivery."
+sprite: "toolbox"
+role: "Contributor to version 2. I design and build version 3"
+when: "Version 2 since spring 2026, version 3 since December 2026"
+status: "Version 2 is in use. Version 3 is an early internal beta"
+built: "Python, FastAPI, React, TypeScript, deck.gl, Qt, Azure Pipelines, AWS Lambda, S3, CloudFront"
+state: "Internal beta"
+image: "../../assets/work/range-support-tool/net-incidents.webp"
+imageAlt: "Dark interface showing a driving range in 3D with two side nets, one highlighted orange, and controls for the height of each pole"
+order: 6
+updated: 2026-12-28
 ---
 
-## Context
+import nets from '../../assets/work/range-support-tool/net-incidents.webp';
+import home from '../../assets/work/range-support-tool/home.webp';
+import bay from '../../assets/work/range-support-tool/bay-adjustment.webp';
+import shotViewer from '../../assets/work/range-support-tool/shot-viewer.webp';
+import launcher from '../../assets/work/range-support-tool/rst2-launcher.webp';
 
-Range Support Tool 2 helps operators verify site mappings, inspect tracking data and troubleshoot unusual radar-tracking errors. It is an existing, team-built application; I contribute selected features and maintain its macOS delivery and beta release automation.
+When a shot appears to start 20 centimeters above the mat, support needs to know whether the bay is in the right place on the map. That's one of the problems we use Range Support Tool to investigate. We can also play back shots, check radar calibration and see where balls cross the nets.
 
-## My contributions
+<Figure wide eager src={nets} alt="Net Incidents tool. A 3D driving range has a white net on the left and an orange one on the right. The panel says 83.9 percent of shots were caught, 26 caught and 5 cleared, and lists six poles on the right net set 9 meters lower.">
+	Version 3, checking what would happen if the right-hand net were 9 meters lower. Five shots would go over it. The site and the shots are made up.
+</Figure>
 
-- **macOS delivery:** application and DMG packaging, Developer ID signing, notarization and ticket stapling.
-- **Beta release automation:** maintain the CI/CD pipeline, including platform selection, version stamping and release channels in Azure Pipelines.
-- **Radar controls:** implement radar API controls, including adjustment of the radar's onboard camera exposure.
-- **Companion workflows:** launch integration and data handoff for Sim Studio and Range Studio.
-- **Selected integrations:** survey-source archiving and cloud-backed update/distribution services.
+## Building version 3
 
-## Design decisions
+I started with three and a half hours of research and design on December 10, 2026. I split the work into 52 tasks and [ran up to 14 coding agents at once](/ai-coding#many-agents). A week later I had a Windows beta on our internal download site.
 
-A release is a coordinated set of artifacts. The desktop application, its companion tools and the update service need consistent platform and version information.
+There are six tools in the new app. They cover bay adjustments, radar calibration, shot playback, survey files, net heights and radar noise. I reused the engine from my [Radar Noise Detector](/projects/radar-noise-detector). A colleague developed the method for analyzing nets, and I built the tool around it.
 
-For macOS, distribution also means handling nested code, signing and notarization as part of the release process. These details matter when an operator copies an application out of its installer and uses it later.
+<Figure wide src={bay} alt="Bay Adjustment tool with a list of 20 bays on the left. Bay 4 is selected and a chart shows a cloud of blue dots 20 centimeters above the point where shots should start.">
+	Bay 4 is drawn 20 centimeters too low. The dots are where shots really start, and the tool suggests the move.
+</Figure>
 
-## Project overview
+<Figure wide src={shotViewer} alt="Shot Viewer with a table of shots by time, bay and club on the left and the same shots drawn in green in 3D on the right">
+	A day of shots, as a list and in 3D.
+</Figure>
 
-Range Support Tool 2 is an existing shared application. My work is a contribution and maintenance story: keeping the macOS release usable while extending specific operator-facing features and improving how related tools are delivered.
+I wanted teammates to be able to try all six tools without touching a customer's range. I wrote stand-ins for the services the app uses and gave them simulated ranges to work with.
 
-The release pipeline supports bundled companion applications, and the distribution work includes a download portal and update lookup. Survey-file archiving preserves source data and metadata through a presigned upload flow.
+The app checks each outgoing request against 156 rules, once when it plans the request and again as it sends it. Development builds block any change to a real server.
 
-This project shows the connection between application development and operational ownership. Packaging, compatibility, user feedback and integration work continue after a feature is written. The broader calibration and support product remains a team-built system.
+<Figure wide src={home} alt="Home page listing six support tools, companion apps, recent sites, and a history of recent changes with who made them">
+	The home page, with a history of who changed what.
+</Figure>
+
+## My work on version 2
+
+A colleague wrote most of version 2, which is the one our support team uses today. I made 100 of the 359 changes on its beta branch.
+
+- I handle Mac releases, including signing and notarization.
+- I worked on the beta channel, update service and internal download site.
+- I added the handoff to [Range Studio](/projects/range-studio), radar camera exposure controls and backups of survey files.
+
+<Figure max={22} src={launcher} alt="Version 2's launcher window with buttons for each support application">
+	Version 2's launcher.
+</Figure>
+
+## What I measured and what the tests missed
+
+**Opening a range.** Version 2 fetched about 50 map images one at a time on the thread that draws the window. Moving the downloads off that thread cut the longest freeze from 10.77 seconds to 0.016. Reusing the map we already had cut the overall wait from 9.79 seconds to 0.88.
+
+**Opening a file.** The first packaged build of version 3 passed every test. When I tried to open a file, both the file picker and drag and drop failed. The page's security rules blocked a script the desktop app needed. I added a check that loads the window's own scripts under those rules.
+
+**Loading 50,000 shots.** With simulated data, I cut the time to read those shots from storage from 26.6 seconds to 0.70.
+
+## How much of version 3 is ready
+
+The Windows beta went up on December 17 and I also have a signed Mac build. The beta has read data from one real site and hasn't made any changes to it.
+
+I track 687 features, most carried over from version 2. As of December 28, 589 were built and I'd checked 137 against the original.

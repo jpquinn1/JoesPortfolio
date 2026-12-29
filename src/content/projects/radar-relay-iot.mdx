@@ -1,77 +1,97 @@
 ---
-title: "Radar Relay IoT"
-description: "C++ controller firmware, Azure IoT services and a commissioning app for power-cycling range radars remotely, with signed over-the-air updates and fail-safe power."
-screenshot: "../../assets/projects/captures/radar-relay-iot-framed.jpg"
-screenshotAlt: "Radar Relay fleet dashboard with a controller's firmware card and connection history, framed over a driving range at dusk"
+title: "Radar Relay"
+description: "I wrote the firmware and web app so support can restart a radar remotely. If the controller loses power, the radar stays on."
 category: "professional"
-role: "Firmware, cloud & tooling development"
-status: "Engineering · test environment"
-highlights:
-  - "Fail-safe relay control on Arduino Opta and ESP32-S3"
-  - "Signed OTA with automatic rollback"
-  - "Ethernet-to-Wi-Fi failover, bench-verified"
-tools:
-  - "cpp"
-  - "esp32"
-  - "azure"
-  - "mqtt"
-  - "typescript"
-  - "react"
-  - "python"
-  - "terraform"
-tags:
-  - "Embedded firmware"
-  - "Device fleet"
-  - "Azure IoT"
-order: 1
-featured: true
-mediaNote: "The dashboard and installer running offline against their built-in fake fleet and fake boards; nothing reaches a device or the cloud. Fixture site names are generic. The dusk range is a generated backdrop."
-gallery:
-  - image: "../../assets/projects/captures/radar-relay-failover-power.png"
-    alt: "Two dashboard cards: a controller running on its Wi-Fi backup with path-change details, and radar power controls noting that relay state is commanded, not verified"
-    caption: "Left, failover is visible to operators: the controller reports which path carries its cloud connection, and why. Right, power commands keep requested, reported and verified as separate facts. A relay state is never treated as proof that the radar is on."
-  - image: "../../assets/projects/captures/radar-relay-health-firmware.png"
-    alt: "Two dashboard cards: controller health with reset reason, watchdog resets and MQTT reconnects, and firmware state with bootloader, signed release and canary status"
-    caption: "Device health from the controller's heartbeat, alongside its firmware: bootloader, update keys, the newest approved signed release, and whether this unit is a canary."
-  - image: "../../assets/projects/captures/opta-installer-firmware.png"
-    alt: "Installer firmware step showing the approved release with its signature and digest verified before flashing"
-    caption: "The desktop installer flashes over USB only after it has checked the release's signature and digest."
-  - image: "../../assets/projects/captures/opta-installer-commit-failed.png"
-    alt: "Installer provisioning steps with an injected failure while committing configuration to the board"
-    caption: "Provisioning is a list of resumable steps. Here a failure has been injected into a fake board, and the installer shows exactly where it stopped."
-  - image: "../../assets/projects/captures/opta-installer-verify.png"
-    alt: "Installer verify step separating backend records, results reported over USB and what the cloud observed"
-    caption: "The verify step keeps three kinds of evidence apart: backend records, what the board reported over USB, and what the cloud actually observed."
+sprite: "relay"
+role: "Firmware, cloud services, dashboard and installer"
+when: "Since August 2026"
+status: "Runs in a test environment. One controller has been set up at a customer's range"
+built: "C++, Arduino Opta, ESP32, Azure IoT Hub, TypeScript, React, Python, Terraform"
+state: "Test environment"
+image: "../../assets/work/radar-relay/sites.webp"
+imageAlt: "Dashboard front page saying 107 of 131 control modules are online, above a list of six sites with the number offline at each"
+order: 2
+updated: 2026-12-11
 ---
 
-## Context
+import sites from '../../assets/work/radar-relay/sites.webp';
+import before from '../../assets/work/radar-relay/front-page-before.webp';
+import after from '../../assets/work/radar-relay/front-page-after.webp';
+import confirm from '../../assets/work/radar-relay/restart-confirm.webp';
+import history from '../../assets/work/radar-relay/connection-history.webp';
+import update from '../../assets/work/radar-relay/update-in-progress.webp';
+import phoneController from '../../assets/work/radar-relay/phone-controller.webp';
+import phoneClaim from '../../assets/work/radar-relay/phone-claim.webp';
 
-A range radar sometimes needs a hard power cycle, and the site may be hours away. A small controller beside the radar can do it through a relay. Remote power control raises the stakes, though: a bug, a lost network or a bad update must never leave a radar switched off.
+A radar that needs a power cycle might be hours away. A small controller next to it lets us do that from a browser. The question I kept coming back to was what would happen if the controller froze halfway through a restart.
 
-## What I built
+<Figure wide eager src={sites} alt="Web page with a large 107 and the words of 131 control modules online, 13 offline and 11 never seen. Below is a search box and six sites, each with how many controllers are online and how many need attention.">
+	The front page of the dashboard, running with a simulated fleet of 131 controllers.
+</Figure>
 
-- **Controller firmware (C++):** a power state machine for an Arduino Opta driving an industrial relay. It runs an 8-second hardware watchdog, with a breadcrumb in RTC memory before every blocking call. It reads RS-485 temperature and humidity sensors. An ESP32-S3 port on ESP-IDF provisions, reports and updates, with relay switching deliberately left off.
-- **Cloud connection:** zero-touch provisioning through Azure's Device Provisioning Service, then MQTT over TLS to IoT Hub, carrying heartbeats, events and device twins. Power cycles are commands with their own lifecycle.
-- **Signed over-the-air updates:** ES256-signed release manifests, resumable HTTPS downloads and an MCUboot test swap. A new image confirms itself only after three minutes of healthy watchdog feeding, a live cloud session and a completed twin exchange. Otherwise it reverts. Fleet rollouts go one controller at a time, canary first, and pause automatically on a failure.
-- **Network failover:** Ethernet stays preferred. When it can't reach the cloud, the controller moves to a Wi-Fi backup and moves back once Ethernet is healthy.
-- **Backend and dashboard:** TypeScript Azure Functions, Cosmos DB and Event Hub ingestion behind a React operator dashboard, covering sites, assignment, commands, firmware jobs and connection history.
-- **Commissioning app:** a Python desktop installer that flashes over USB (DFU), verifies signed releases, provisions the board step by step and prints QR labels. A simulation mode uses fake boards and a fake backend.
-- **Delivery:** Terraform for the Azure resources, and CI that runs host tests, Opta and ESP32 builds, and link-time guards; for example, the update code cannot reach the relay driver.
+## Keeping the radar on
 
-## Design decisions
+- **The relay rests in the "on" position.** If the controller loses power, crashes or is unplugged, the radar still gets electricity.
+- **The controller always starts with the radar on.** It discards any restart that was in progress.
+- **Two timers limit how long the power can stay off.** The longest restart you can request is five minutes. A separate cutoff in the firmware restores power after six.
+- **A frozen controller restarts itself** after eight seconds.
 
-Radar power has to fail safe. The relay's normally closed contact carries the radar's power, so a dead or unplugged controller leaves the radar on. Every boot ends with the radar on, and the hardware layer limits any off period to 120 seconds. An interrupted power cycle is never resumed.
+<Figure wide src={confirm} alt="Confirmation window titled Restart radar. It says the power will be cut for 180 seconds and then turned back on, offers a choice of off time, and explains that the radar's battery can keep it running for two and a half minutes.">
+	I set the default to three minutes because the radar can run on its battery for two and a half. The confirmation button ignores taps for the first 0.7 seconds so a double tap can't start a power cycle.
+</Figure>
 
-Bench debugging shaped much of the design:
+The dashboard says “commanded, not verified” because I can tell which command the controller received, but I don't have a sensor measuring power at the radar yet.
 
-- A breadcrumb identified an MQTT reconnect that hung during a firmware download, so the reconnect was moved out of the download's way.
-- The MQTT client mishandled the zero-length acknowledgements IoT Hub sends, and dropped the first byte of the next packet.
-- A TLS session to blob storage outlived the watchdog, so it moved to its own thread.
-- A socket reader starved the flash-storage worker until its priority was raised, which an A/B run on hardware confirmed.
-- Reporting power state only on change cut traffic from about 18,800 to 1,500 messages a day.
+## Recovering from a bad update
 
-## Where it stands
+I sign each firmware update and the controller verifies the signature. It downloads the update in pieces so it can pick up where it left off after a disconnect. The new version has to stay healthy and connected for three minutes or the controller rolls back to the previous version.
 
-Two Opta controllers and one ESP32-S3 run in a test Azure environment, and one controller has run at a range during a first field release. On the bench, signed OTA updates have succeeded through the deployed backend and dashboard. The Opta has failed over from Ethernet to Wi-Fi in about 3 seconds, the ESP32-S3 in about 9. Firmware, backend, dashboard and installer carry roughly 2,700 automated tests between them.
+A release goes to one controller first, then to the others one at a time. It stops at the first failure.
 
-Not done yet: physical site acceptance, a one-hour soak, relay endurance testing, measured confirmation that the radar actually has power, backup power, and any production rollout.
+<Figure max={28} src={update} alt="Firmware panel showing an update from version 0.2.0 to 0.2.1, 40 percent downloaded, with the finished steps listed above the ones not reached yet">
+	An update in progress on a simulated controller. The steps it hasn't reached are listed too.
+</Figure>
+
+## When the network goes down
+
+I set up Wi-Fi as a backup to Ethernet. On the bench, the Arduino came back online three seconds after detecting a broken connection. The ESP32 took about nine.
+
+<Figure wide src={history} alt="Connection history with eight entries: started, connected over Ethernet, Ethernet went down, connected over the Wi-Fi backup after 8 seconds, then back to Ethernet after 3 seconds">
+	A controller's connection history, with simulated data. The cable fails, Wi-Fi takes over, and the cable comes back.
+</Figure>
+
+## What fit on the dashboard
+
+My first dashboard put every controller on the front page. With 131 simulated controllers, I counted 2,344 words and 21 screens of scrolling on a phone. In December I split it into three views. You start with all sites, open one site, then pick a controller. The front page is down to 81 words and fits on a laptop screen.
+
+<div class="side-by-side">
+	<Figure max={32} src={before} alt="Old front page titled Fleet, with filter tabs, a yellow warning that only 100 controllers are loaded, and rows of small cards full of status labels">
+		Before. The page carries on for another six screens.
+	</Figure>
+	<Figure max={32} src={after} alt="New front page with one large number, a search box and a list of six sites">
+		After, with the same simulated fleet.
+	</Figure>
+</div>
+
+<div class="phones">
+	<Figure max={19} src={phoneController} alt="Phone page for one controller with a large orange Restart radar button and a list of its connection, temperature and firmware">
+		One controller on a phone.
+	</Figure>
+	<Figure max={19} src={phoneClaim} alt="Phone page titled Claim a controller with the code C0-FF-EE and steps checked off: claimed, identity picked up, stored on the controller">
+		Setting up a new controller by scanning its label. This part has only been tested offline.
+	</Figure>
+</div>
+
+## What I found on the bench
+
+**Too many messages.** While waiting to finish a restart, the controller sent its status every five seconds. I switched to reporting changes, which cut traffic on a simulated day of normal use from 2,958 messages to 1,570. That exposed a dependency I hadn't noticed. One controller relied on the repeats to confirm an update. Now it retries just the confirmation until the cloud answers.
+
+**A freeze during an update.** I had the controller record what it was about to do in memory that survives a restart. After one unexplained restart, I could see it had tried to reconnect to the cloud in the middle of a download. I moved the reconnection out of that step.
+
+**Running out of memory.** The newest board couldn't stay connected while downloading an update. I shrank two buffers, which raised the minimum free memory from 19.5 to 41.5 KB. A signed update over Ethernet then finished with 13.9 KB to spare.
+
+## What I've tested
+
+My test environment has four controllers, two Arduino Optas and two different ESP32 boards. One Opta was set up at a customer's range in November. So far, only the Optas can switch a radar's power from the dashboard.
+
+About 4,100 automated tests cover the firmware, cloud services, dashboard, installer and factory test station. I still need to run the system unattended for an extended period, test how the relay holds up over repeated cycles and measure power at the radar. I've also been [designing and wiring the enclosure](/projects/field-hardware-cad).

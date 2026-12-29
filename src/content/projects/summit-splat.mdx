@@ -1,0 +1,81 @@
+---
+title: "A Walk Along the Summit"
+description: "I filmed 70 seconds of a hike near Phoenix with a 360° camera and built a 3D viewer so you can walk the same stretch of trail."
+category: "personal"
+sprite: "cairn"
+role: "I filmed the hike, trained two versions of the model and built the viewer."
+when: "December 2026"
+status: "Finished"
+built: "DJI Osmo 360, Spirula Studio, Swift, Python, C++, TypeScript, WebGL"
+state: "Try it"
+image: "../../assets/work/summit-splat/ridge.webp"
+imageAlt: "Looking down a rocky desert ridge with a pointed hill behind it and a wide valley full of houses in the distance"
+order: 21
+updated: 2026-12-28
+---
+
+import SummitSplat from '../../components/SummitSplat.astro';
+import SummitComparison from '../../components/SummitComparison.astro';
+import climb from '../../assets/work/summit-splat/climb.webp';
+
+<SummitSplat />
+
+<p class="small quiet">Drag to look around. Tap the map or move the slider to walk. The orange line shows where I went. You can hide it with the Path button. Pinch to zoom or use the + and − keys.</p>
+
+On December 12, I took my Osmo 360 on a hike near Phoenix. Try jumping from **Climb** to **High point**. A few steps past those big pink rocks, you can see all the way down the ridge.
+
+I wanted to see if I could get that view into a browser and let you pick where to stand. The whole walk you see here is only about 30 meters.
+
+<Figure wide src={climb} alt="Piles of angular pink and gray rocks with dry grass and small shrubs between them under a clear blue sky">
+	The climb. If you zoom in on the grass between the rocks, you can see where the model starts to lose detail.
+</Figure>
+
+## From two lenses to one trail
+
+The trouble with filming in every direction is that I'm in the shot, too. I pulled a frame from each of the Osmo's two fisheye lenses every half second and wrote a little Swift script to mask myself out with Apple's Vision framework.
+
+That gave me 141 pairs of images. Spirula Studio matched features on the rocks across frames to work out where the camera was. I use those same 141 positions for the walk and the map in the corner.
+
+I estimated the scale from the camera's motion sensors and the ground height from the rocks below the camera. That's why the orange line sometimes cuts through a rock.
+
+## How I trained the Gaussian splat
+
+Once I had the camera positions, I set aside every 23rd image. That left 269 images for training and 13 to check my work.
+
+I ran Spirula Studio's 360° camera preset on my Mac's M2 Max GPU, starting with about 66,500 points from the camera reconstruction. Each splat is a little patch of color in 3D. At each step, Spirula drew a view, compared it with the camera image and adjusted the splats' positions, shapes, colors and transparency.
+
+**V1 took about 18 minutes.** I used 1,536 × 1,536 pixels per lens for that run. The rocks looked pretty good, but the branches on the bushes ran together.
+
+## What changed in V2
+
+To see if I could get those branches back, I loaded V1's last checkpoint and switched to the full 3,840 × 3,840 images. I kept the camera positions and masks the same and raised the limit to 1.35 million splats. **V2 took another 28 minutes** for 3,360 more training steps.
+
+<div class="scroll">
+	<table aria-label="Training totals for both versions of the summit model">
+		<thead>
+			<tr><th scope="col">Model</th><th scope="col" class="n">V1</th><th scope="col" class="n">V2</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Total time</td><td class="n">18 min</td><td class="n">46 min</td></tr>
+			<tr><td>Total steps</td><td class="n">10,000</td><td class="n">13,360</td></tr>
+			<tr><td>Splats</td><td class="n">550,000</td><td class="n">1,350,000</td></tr>
+			<tr><td>Export size</td><td class="n">90 MB</td><td class="n">221 MB</td></tr>
+		</tbody>
+	</table>
+</div>
+
+I wrote a small C++ renderer to draw the 13 test views from both models at the same resolution. Here's one of them. Watch the bush in the lower right as you switch between V1, V2 and the video frame.
+
+<SummitComparison />
+
+I could pick out more branches in V2, but the distant ridge was still blurry. Across the 13 views, average structural similarity (SSIM) went from **0.735 to 0.751**. Higher scores mean a closer visual match to the footage. That test can't tell me how accurate the distances are.
+
+## Getting it into your browser
+
+The extra detail wasn't worth more than doubling the file size for a web page. **I used V1 for the 3D trail.** I kept 380,000 of its 550,000 splats and packed them into two files totaling about 5 MB. You can start looking around while the second file loads.
+
+The mountains barely moved in the footage as I walked, which made it hard to tell how far away they were. I stitched together five sharper 360° photos from the hike and used that panorama for the horizon. Watch a distant peak as you move the slider. It stays put while the rocks in front of you move.
+
+I wrote the viewer in TypeScript and WebGL. It waits until you press **Explore in 3D** to download the model, and it stops drawing frames when the view stops changing.
+
+You can see more of my trips on the [Life page](/life).

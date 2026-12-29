@@ -1,0 +1,52 @@
+---
+title: "Ball Rest Studio"
+description: "My iPhone prototype compares a ball’s final position on the course with the radar’s prediction."
+category: "professional"
+sprite: "ball"
+role: "Design and code"
+when: "December 2026"
+status: "Prototype. It has only seen simulated shots"
+built: "TypeScript, Node.js, WebSockets, Leaflet, Swift, SwiftUI, MapKit"
+state: "Prototype"
+image: "../../assets/work/ball-rest-studio/map.webp"
+imageAlt: "Dark map with a meter grid. A blue line follows a ball from the tee toward the green, next to a list of shots."
+order: 14
+updated: 2026-12-25
+---
+
+import map from '../../assets/work/ball-rest-studio/map.webp';
+import places from '../../assets/work/ball-rest-studio/two-places.webp';
+import review from '../../assets/work/ball-rest-studio/review.webp';
+
+A radar can follow a ball through the air, but someone still has to walk out and find where it rolled to a stop. I built a phone app for the person doing that and a web map that shows the measured and predicted positions together.
+
+<Figure wide eager src={map} alt="Web map with a meter grid. A blue line follows a ball in flight from the tee, and an orange label near the green says 28.5 m. A panel lists two radars and seven shots with player names.">
+	The orange label flags a ball marked 28.5 meters from the prediction while another shot is in flight. I used a simulated course, players and shots.
+</Figure>
+
+## Recording a position
+
+I added four ways to mark a ball. You can drop a pin, measure from known points, average the phone's GPS readings or use its camera.
+
+<div class="phones">
+	<Figure max={19} src={places} alt="Phone screen with a satellite map. A pink marker and a white marker lie on either side of a line between two known points, inside a yellow circle around the predicted position.">
+		Two distances fit two places. The app marks both.
+	</Figure>
+	<Figure max={19} src={review} alt="Phone screen titled Review, showing the position, that it's 7.07 meters from the prediction and inside the search circle, and a green Send button">
+		A last look before sending.
+	</Figure>
+</div>
+
+## Why two measurements give two answers
+
+If I know the distance to each of two landmarks, the ball could be on either side of the line between them. The app plots both possibilities and selects the one closer to the prediction. If all three points are nearly in a straight line, it asks for different measurements. A small error there can move the result a long way.
+
+## Keeping a reading when the connection drops
+
+I save each position on the phone first and reuse its ID on every retry. That way, if the server gets the position twice it still records it once. I test this by shutting the server off halfway through a submission.
+
+The server keeps a running log of every message it receives. Once the file grew past 512 MB, the server couldn't start. I changed it to read the log in pieces. A 566 MB test log now loads in about a second.
+
+## What still needs a field test
+
+The prototype has 289 tests and has only seen simulated shots. I haven't tried it on a real phone or measured its accuracy outdoors yet.

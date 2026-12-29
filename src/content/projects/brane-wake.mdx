@@ -1,56 +1,42 @@
 ---
 title: "Brane Wake"
-description: "A personal music-alarm project with persistent schedules, gradual volume changes and playback through existing home-audio services."
-screenshot: "../../assets/projects/captures/brane-wake.png"
-screenshotAlt: "Brane Wake alarm dashboard with weekday and weekend music schedules"
+description: "I turned my home server into an alarm clock that fades in a playlist on my speakers, even with my phone locked."
 category: "personal"
-role: "Personal integration project"
-status: "Personal prototype"
-highlights:
-  - "Persistent alarms and snooze"
-  - "Spotify and Music Assistant integration"
-  - "Volume fades and recovery behavior"
-tools:
-  - "python"
-  - "fastapi"
-  - "react"
-  - "sqlite"
-  - "docker"
-  - "raspberrypi"
-tags:
-  - "Personal project"
-  - "Home audio"
-  - "Automation"
-order: 21
-featured: true
-mediaNote: "Running app in its no-audio simulator, with example alarms and a simulated speaker."
-gallery:
-  - image: "../../assets/projects/captures/brane-wake-alarm.png"
-    alt: "Brane Wake alarm editor with repeat days, music, speaker volume and fade settings"
-    caption: "A single routine brings together the schedule, music, speaker, starting volume and gradual fade. Simulator view."
+sprite: "clock"
+role: "Design and code"
+when: "October 2026"
+status: "Prototype on a small home server"
+built: "Python, FastAPI, SQLite, React, Music Assistant, Spotify, Raspberry Pi, Docker"
+state: "Prototype"
+image: "../../assets/work/brane-wake/alarms.webp"
+imageAlt: "Alarm page listing a weekday alarm at 7:00, a weekend alarm at 8:30 and an evening wind-down at 9:00"
+order: 32
+updated: 2026-10-21
 ---
 
-## Context
+import alarms from '../../assets/work/brane-wake/alarms.webp';
+import edit from '../../assets/work/brane-wake/edit-alarm.webp';
 
-A wake-up routine should keep its schedule even when a phone locks or a browser closes. Home audio also introduces practical questions about devices, volume control and who currently owns a playback session.
+I wanted to pick a playlist before bed and have it come on quietly in the morning. The issue was that I couldn’t count on a web page to keep running all night after I locked my phone.
 
-## Project features
+<Figure wide eager src={alarms} alt="Dark green page titled Alarms with three saved alarms: weekdays at 7:00 AM, weekends at 8:30 AM and every day at 9:00 PM, each with a playlist">
+	The alarms page, running with a simulated speaker.
+</Figure>
 
-- **Persistent scheduling:** alarms, snooze and recovery behavior backed by SQLite.
-- **Mobile-friendly controls:** a React interface for sources, destinations and routine settings.
-- **Playback integration:** Spotify catalog access and Music Assistant adapters for existing speakers.
-- **Session-aware behavior:** gradual volume changes and respect for someone manually taking control.
+## How it works
 
-## Design decisions
+I already had a server running at home, so I put the schedule there. I use my phone to pick the days, time, playlist and how long the fade should take. The server keeps those settings in SQLite and starts playback through Music Assistant.
 
-Scheduling runs on the service, independently of the open interface. Restart and missed-schedule handling belong in the application rather than relying on a browser tab to stay alive.
+<Figure max={20} src={edit} alt="Alarm editor with a wake-up time of 7:00 AM, repeat days Monday to Friday, a playlist, speaker volume and fade settings">
+	Editing an alarm. It fades over two minutes and stops after half an hour.
+</Figure>
 
-Playback control is also conservative. If a person starts something else, the automation should avoid treating that new session as its own. Device compatibility and real audio behavior require checks beyond a successful API response.
+## What happens if I’m already awake?
 
-## Project overview
+If I put something else on, the alarm gives up control of the speaker. Otherwise it would keep turning up the volume on whatever I decided to listen to.
 
-Brane Wake is a local personal integration prototype using FastAPI, React and SQLite. Its deployment work spans Raspberry Pi/systemd and Ubuntu/Docker setups, with migration, rollback and troubleshooting notes.
+I also check for missed alarms when the server restarts. A speaker can accept a command and still stay silent, so I report two things separately. Did the server send the command? Did the speaker start playing?
 
-The project connects existing music and playback systems; Spotify, Music Assistant and AirPlay remain third-party platforms. Local records include short playback and volume-fade checks, while long-idle reliability and device compatibility remain ongoing development areas.
+## What I’ve tested
 
-It is an example of a small personal tool with substantial systems detail: persistence, network services, speaker behavior and a simple interface all need to agree for a routine to feel dependable.
+I’ve tested playback, fading and stopping on my own speakers. I still need to see how reliably an alarm goes off after the system sits idle for a few days. Spotify, Music Assistant and AirPlay handle playback.

@@ -1,49 +1,42 @@
 ---
 title: "Raspberry Pi Fleet Tooling"
-description: "Provisioning, device state and update workflows for Raspberry Pi field equipment using AWS IoT."
-screenshot: "../../assets/projects/captures/iot-edge-fleet-tooling.png"
-screenshotAlt: "Raspberry Pi bootstrap interface with device selection and provisioning state"
+description: "At PGA TOUR ShotLink, I built tools to set up Raspberry Pis in tournament equipment and update them remotely over AWS IoT."
 category: "professional"
-role: "Fleet tooling & integration development"
-status: "Implemented tool family"
-highlights:
-  - "Operator-assisted provisioning"
-  - "Desired and reported device state"
-  - "Versioned update jobs"
-tools:
-  - "python"
-  - "aws"
-  - "raspberrypi"
-  - "typescript"
-  - "nodejs"
-tags:
-  - "IoT operations"
-  - "Linux"
-  - "Remote configuration"
-order: 4
-featured: true
-mediaNote: "Actual bootstrap interface with six offline sample devices. No provisioning commands or device connections were made for this capture."
+sprite: "pi"
+role: "Setup tool, device programs and fleet interface"
+when: "November 2025 to February 2026, at PGA TOUR ShotLink"
+status: "Working set of tools"
+built: "Python, TypeScript, React, MQTT, AWS IoT Core, S3, DynamoDB, systemd"
+state: "Working tools"
+image: "../../assets/work/pi-fleet/bootstrap.webp"
+imageAlt: "Setup tool listing six Raspberry Pis with their setup status, next to the selected device's details"
+order: 18
+updated: 2026-02-28
 ---
 
-## Context
+import bootstrap from '../../assets/work/pi-fleet/bootstrap.webp';
 
-Field devices need a repeatable path from a new Raspberry Pi to a configured, observable system. Assignments change, connectivity is imperfect and remote updates need an understandable result.
+Each Raspberry Pi in our tournament equipment cases needed the same initial setup and a new assignment for the week. Once a case was out on the course, the connection could be spotty. I wanted to know which settings the Pi had actually applied.
+
+<Figure wide eager src={bootstrap} alt="Dark web page titled Pi IoT Core Bootstrap. A list on the left shows six sample Raspberry Pis marked success or pending. The right side shows the selected one's address, truck and version, with a button to run the setup.">
+	The setup tool with six sample devices. The password field is blanked out.
+</Figure>
 
 ## What I built
 
-- **Bootstrap workflows:** operator interfaces and SSH/SFTP tooling for preparing devices.
-- **Device agents:** reconcile desired configuration, report state and connect local services with MQTT.
-- **Fleet interfaces:** an API, CLI and web tooling around device metadata and AWS IoT workflows.
-- **Update handling:** versioned release artifacts, integrity checks and service-restart steps.
+- A setup tool connects to a new Pi, installs its software, registers it with AWS and records the result.
+- A program on the Pi applies settings, controls relays and reports what it's running.
+- An updater verifies each download before unpacking it and restarting the affected services.
+- A web app, API and command line let an operator look up devices and send them jobs.
 
-## Design decisions
+## Checking what each Pi actually installed
 
-Desired configuration and reported state are separate. A cloud request should not imply that a device has already applied it.
+I used AWS IoT to track two values side by side. The desired state is what we asked the Pi to run. The reported state is what the Pi says it's running. I put both on every device screen so the crew can see when they disagree.
 
-Update jobs similarly need an explicit artifact, verification and execution path. S3 carries release files, IoT Jobs coordinates delivery, and device-side agents report what happened. Operator tools remain part of the design because provisioning and recovery still involve real hardware.
+Each update job names a specific release. The Pi reports back at each step, and if a download fails verification it leaves the installed version in place.
 
-## Project overview
+For setup and recovery, I kept an operator involved to work through the steps that need someone at the equipment.
 
-This is a family of cooperating tools rather than one application. It spans Python agents, bootstrap helpers, a TypeScript fleet layer, metadata services and operator views. AWS IoT shadows and jobs connect the device side with cloud workflows, while DynamoDB and S3 provide supporting state and artifacts.
+## Working with the existing scripts
 
-My attributable work includes bootstrap and fleet integration, device-agent changes and operator tooling. Existing Pi scripts and imported operations utilities remain distinct dependencies. The result is a practical device-management foundation; deployment scale and fleet-wide outcomes are not claimed here.
+I wrote the setup tool, the device programs and the fleet interface. Several jobs already had working scripts, including some my teammates wrote. I kept those scripts and called them from the new tools.

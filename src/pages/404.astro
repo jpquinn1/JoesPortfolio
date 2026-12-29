@@ -1,0 +1,24 @@
+---
+import Sprite from '../components/Sprite.astro';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Page not found" description="I couldn’t find a page at this address. You can browse my projects or head back to the home page.">
+	<section class="opening lost">
+		<h1>I couldn’t find that page</h1>
+		<p class="text">
+			You can <a href="/projects">browse my projects</a> or <a href="/">head back home</a>.
+		</p>
+		<div class="ground">
+			<Sprite name="ball" scale={5} class="blinks" />
+			<Sprite name="cactus" scale={4} style="margin-left:auto" />
+			<Sprite name="cactus" />
+		</div>
+	</section>
+</Layout>
+
+<style>
+	.lost .ground {
+		margin-top: 5rem;
+	}
+</style>

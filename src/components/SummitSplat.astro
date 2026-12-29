@@ -1,0 +1,509 @@
+---
+import { statSync } from 'node:fs';
+import { Image } from 'astro:assets';
+import ridge from '../assets/work/summit-splat/ridge.webp';
+import { last, route } from '../scripts/splat/route';
+
+// Places worth looking at: position along the trail, direction and tilt in degrees.
+const views = [
+	{ name: 'Climb', at: 15, yaw: 108, pitch: -3 },
+	{ name: 'Brush', at: 42, yaw: 126, pitch: -21 },
+	{ name: 'High point', at: 51, yaw: 145, pitch: -21 },
+	{ name: 'Summit', at: 97, yaw: -25, pitch: -21 },
+	{ name: 'Valley', at: 110, yaw: 77, pitch: -12 },
+	{ name: 'Ridge', at: 114, yaw: 123, pitch: -14 },
+];
+const opening = views[2];
+const points = route.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+const bytes = ['summit-0.bin', 'summit-1.bin', 'horizon.webp', 'sky.webp'].reduce(
+	(sum, file) => sum + statSync(`src/assets/splat/${file}`).size,
+	0,
+);
+const size = `${(bytes / 1e6).toFixed(1)} MB`;
+---
+
+<summit-splat class="summit wide" data-bytes={bytes} data-start={JSON.stringify(opening)}>
+	<div class="stage">
+		<canvas
+			tabindex="0"
+			hidden
+			aria-label="3D view of the summit. Drag, or use the arrow keys, to look around. Plus and minus zoom."></canvas>
+		<svg class="trail" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+			<path vector-effect="non-scaling-stroke" stroke="#201a13" stroke-opacity=".7" stroke-width="6" />
+			<path vector-effect="non-scaling-stroke" stroke="var(--trail)" stroke-width="3.5" />
+		</svg>
+		<Image
+			src={ridge}
+			alt="Looking down a rocky desert ridge with grass and pale stones in front, a pointed hill behind it, and a wide valley full of houses in the distance"
+			widths={[640, 960, 1280, 1680, 2112]}
+			sizes="(max-width: 68.5rem) calc(100vw - 2.5rem), 66rem"
+			loading="eager"
+			fetchpriority="high"
+			quality={78}
+		/>
+		<div class="map">
+			<div><strong>Trail map</strong> <span>~30 m</span></div>
+			<svg viewBox="0 0 216 87" role="img" aria-label="My route from above. I climbed from the left and doubled back a little at the far right.">
+				<polyline points={points} fill="none" stroke="var(--trail)" stroke-width="3.5" />
+				<circle cx={route[0][0]} cy={route[0][1]} r="5" fill="#183028" stroke="#fff" stroke-width="2" />
+				<circle cx={route[last][0]} cy={route[last][1]} r="4.5" fill="#fff" />
+				<g class="marker">
+					<path d="M18 0L-7 -9L-4 0L-7 9Z" stroke="#13261e" stroke-width="3" fill="white" />
+				</g>
+			</svg>
+		</div>
+		<div class="tools small" hidden>
+			<button class="toggle" type="button" aria-pressed="true" title="Show or hide the path in the 3D view">
+				<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+					<path d="M5 16H13a4 4 0 0 0 0-8H7a2 2 0 0 1 0-4h8" stroke="currentColor" stroke-width="2" fill="none"/>
+					<circle cx="5" cy="16" r="3" fill="currentColor" />
+					<circle cx="15" cy="4" r="3" fill="currentColor" />
+				</svg>
+				Path
+			</button>
+			<button class="full" type="button" aria-label="Full screen" title="Full screen">
+				<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+					<path d="M8 2H2V8 M12 2H18V8 M18 12V18H12 M8 18H2V12" stroke="currentColor" stroke-width="2" fill="none"/>
+				</svg>
+			</button>
+		</div>
+		<button class="load" type="button" hidden>Explore in 3D <span>{size}</span></button>
+		<p class="status small" role="status"></p>
+	</div>
+	<div class="controls small" hidden>
+		<label>
+			<strong>Walk</strong>
+			<input type="range" aria-label="Walk along the trail" min="0" max={last} step="0.5" value={opening.at} />
+			<span class="elapsed"></span>
+		</label>
+		<div class="places" role="group" aria-label="Places to stand">
+			{views.map((view) => <button type="button" data-view={JSON.stringify(view)}>{view.name}</button>)}
+		</div>
+	</div>
+	<noscript><p class="small quiet">The 3D view needs JavaScript. The picture above is one view from it.</p></noscript>
+</summit-splat>
+
+<script>
+	import chunk0 from '../assets/splat/summit-0.bin?url';
+	import chunk1 from '../assets/splat/summit-1.bin?url';
+	import horizon from '../assets/splat/horizon.webp?url';
+	import sky from '../assets/splat/sky.webp?url';
+	import type { SplatViewer, Stop } from '../scripts/splat/viewer';
+	import { markerAt, nearest } from '../scripts/splat/route';
+
+	class Summit extends HTMLElement {
+		private viewer?: SplatViewer;
+
+		connectedCallback() {
+			const start = this.find<HTMLButtonElement>('.load');
+			start.hidden = false;
+			start.addEventListener('click', () => this.open(), { once: true });
+		}
+
+		private find<T extends Element>(selector: string) {
+			return this.querySelector<T>(selector)!;
+		}
+
+		private async open() {
+			const canvas = this.find<HTMLCanvasElement>('canvas');
+			const status = this.find<HTMLElement>('.status');
+			const controls = this.find<HTMLElement>('.controls');
+			const slider = this.find<HTMLInputElement>('input');
+			const elapsed = this.find('.elapsed');
+			const marker = this.find('.marker');
+			const lines = this.querySelectorAll('.trail path');
+			const buttons = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-view]'), (button) => ({
+				button,
+				at: JSON.parse(button.dataset.view!).at,
+			}));
+			const total = Number(this.dataset.bytes);
+			let loaded = 0;
+			let ready = false;
+			let failed = false;
+			const report = () => {
+				if (failed) return;
+				const done = ready && loaded >= total * 0.999;
+				status.textContent = done
+					? ''
+					: `${ready ? 'Adding detail' : 'Loading'}, ${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
+			};
+
+			this.find('.load').remove();
+			canvas.hidden = false;
+			report();
+			try {
+				const { SplatViewer } = await import('../scripts/splat/viewer');
+				this.viewer = new SplatViewer({
+					canvas,
+					chunks: [chunk0, chunk1],
+					sky,
+					horizon,
+					start: JSON.parse(this.dataset.start!) as Stop,
+					onProgress: (bytes) => {
+						loaded += bytes;
+						report();
+					},
+					onReady: () => {
+						ready = true;
+						this.dataset.ready = '';
+						controls.hidden = false;
+						this.find<HTMLElement>('.tools').hidden = false;
+						canvas.focus({ preventScroll: true });
+						report();
+					},
+					onMove: ({ at, yaw }, path) => {
+						slider.value = String(at);
+						const seconds = slider.valueAsNumber / 2;
+						slider.setAttribute('aria-valuetext', `${seconds} seconds into the walk`);
+						elapsed.textContent = `${Math.round(seconds)} / ${Number(slider.max) / 2} s`;
+						marker.setAttribute('transform', markerAt(at, yaw));
+						for (const line of lines) line.setAttribute('d', path);
+						for (const item of buttons) {
+							if (Math.abs(item.at - at) < 0.25) item.button.setAttribute('aria-current', 'location');
+							else item.button.removeAttribute('aria-current');
+						}
+					},
+					onError: (message) => {
+						failed = true;
+						status.textContent = message;
+					},
+				});
+				this.listen(this.viewer, canvas, slider);
+			} catch (error) {
+				canvas.hidden = true;
+				status.textContent = error instanceof Error ? error.message : 'The 3D view could not start.';
+			}
+		}
+
+		private listen(viewer: SplatViewer, canvas: HTMLCanvasElement, slider: HTMLInputElement) {
+			const fingers = new Map<number, { x: number; y: number }>();
+			const degrees = () => viewer.fov / canvas.clientHeight;
+			const gap = () => {
+				const [a, b] = [...fingers.values()];
+				return Math.hypot(a.x - b.x, a.y - b.y);
+			};
+
+			canvas.addEventListener('pointerdown', (event) => {
+				canvas.setPointerCapture(event.pointerId);
+				fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+			});
+			canvas.addEventListener('pointermove', (event) => {
+				const last = fingers.get(event.pointerId);
+				if (!last) return;
+				const before = fingers.size === 2 ? gap() : 0;
+				const [dx, dy] = [event.clientX - last.x, event.clientY - last.y];
+				fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+				if (fingers.size === 2) viewer.zoom(before / gap());
+				// Drag the world: moving right turns the camera left.
+				else viewer.look(dx * degrees(), dy * degrees());
+			});
+			for (const type of ['pointerup', 'pointercancel'] as const) {
+				canvas.addEventListener(type, (event) => fingers.delete(event.pointerId));
+			}
+			canvas.addEventListener(
+				'wheel',
+				(event) => {
+					// Pinching a trackpad arrives as a wheel event with Control held.
+					if (!event.ctrlKey && !document.fullscreenElement) return;
+					event.preventDefault();
+					viewer.zoom(Math.exp(event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)));
+				},
+				{ passive: false },
+			);
+			canvas.addEventListener('keydown', (event) => {
+				const step = viewer.fov / 12;
+				const keys: Record<string, () => void> = {
+					ArrowLeft: () => viewer.look(step, 0),
+					ArrowRight: () => viewer.look(-step, 0),
+					ArrowUp: () => viewer.look(0, step),
+					ArrowDown: () => viewer.look(0, -step),
+					'+': () => viewer.zoom(0.9),
+					'=': () => viewer.zoom(0.9),
+					'-': () => viewer.zoom(1.1),
+				};
+				const act = keys[event.key];
+				if (!act || event.metaKey || event.ctrlKey || event.altKey) return;
+				event.preventDefault();
+				act();
+			});
+
+			slider.addEventListener('input', () => viewer.walkTo(Number(slider.value)));
+			const map = this.find<SVGSVGElement>('.map svg');
+			const move = (event: PointerEvent) => {
+				const matrix = map.getScreenCTM();
+				if (!matrix) return;
+				const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+				viewer.walkTo(nearest(x, y));
+			};
+			map.addEventListener('pointerdown', (event) => {
+				if (event.button !== 0) return;
+				map.setPointerCapture(event.pointerId);
+				move(event);
+			});
+			map.addEventListener('pointermove', (event) => {
+				if (map.hasPointerCapture(event.pointerId)) move(event);
+			});
+			const toggle = this.find<HTMLButtonElement>('.toggle');
+			toggle.addEventListener('click', () => {
+				const hide = this.toggleAttribute('data-hide-path');
+				toggle.setAttribute('aria-pressed', String(!hide));
+			});
+			const still = matchMedia('(prefers-reduced-motion: reduce)');
+			for (const button of this.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+				button.addEventListener('click', () => viewer.goTo(JSON.parse(button.dataset.view!), still.matches ? 0 : 1400));
+			}
+
+			const full = this.find<HTMLButtonElement>('.full');
+			if (!document.fullscreenEnabled) full.hidden = true;
+			full.addEventListener('click', () => {
+				if (document.fullscreenElement) document.exitFullscreen();
+				else this.requestFullscreen();
+			});
+			this.addEventListener('fullscreenchange', () => {
+				full.title = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+				full.setAttribute('aria-label', full.title);
+			});
+		}
+	}
+
+	customElements.define('summit-splat', Summit);
+</script>
+
+<style>
+	.summit {
+		--trail: #ff9b43;
+		--inset: clamp(0.5rem, 1.5vw, 1.1rem);
+		--glass: rgb(10 30 27 / 85%);
+		display: block;
+		background: var(--paper);
+		border: 1px solid var(--line);
+		box-shadow: 0 8px 24px rgb(27 44 34 / 10%);
+	}
+	.stage {
+		position: relative;
+		aspect-ratio: 16 / 9;
+		background: #6d86a8;
+		overflow: hidden;
+	}
+	.stage > canvas,
+	.stage > .trail,
+	.stage > img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	canvas {
+		cursor: grab;
+		/* Swiping up and down still scrolls the page. */
+		touch-action: pan-y;
+	}
+	canvas:active {
+		cursor: grabbing;
+	}
+	canvas:focus-visible {
+		outline-offset: -3px;
+	}
+	[data-ready] img {
+		visibility: hidden;
+	}
+	.trail {
+		fill: none;
+		pointer-events: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	[data-hide-path] .trail,
+	.summit:not([data-ready]) .marker {
+		display: none;
+	}
+	.map,
+	.tools button {
+		background: var(--glass);
+		color: white;
+		border: 1px solid rgb(255 255 255 / 35%);
+		box-shadow: 0 2px 8px #0002;
+		backdrop-filter: blur(8px);
+	}
+	.map {
+		position: absolute;
+		top: var(--inset);
+		left: var(--inset);
+		width: clamp(7.9rem, 26%, 13.5rem);
+		border-radius: 5px;
+		background-image: radial-gradient(#ffffff24 0.8px, transparent 1px);
+		background-size: 12px 12px;
+		font: 500 0.8rem/1.3 var(--sans);
+	}
+	.map div {
+		padding: 0.55rem 0.7rem 0;
+		display: flex;
+		justify-content: space-between;
+	}
+	.map svg {
+		width: 100%;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	[data-ready] .map svg {
+		cursor: crosshair;
+		touch-action: none;
+	}
+	.tools {
+		position: absolute;
+		top: var(--inset);
+		right: var(--inset);
+		display: flex;
+		gap: 0.4rem;
+	}
+	.tools button,
+	.load,
+	.controls button {
+		border-radius: 4px;
+		cursor: pointer;
+	}
+	.tools button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		padding: 0.55rem;
+		min-height: 2.6rem;
+		min-width: 2.6rem;
+	}
+	.tools button[aria-pressed="true"] svg {
+		color: var(--trail);
+	}
+	.tools button:hover {
+		background: #0a1e1b;
+	}
+	.tools button:focus-visible {
+		outline-color: white;
+	}
+	.summit [hidden] {
+		display: none;
+	}
+	.load {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		translate: -50% -50%;
+		padding: 0.85rem 1.4rem;
+		border: 0;
+		background: #fff;
+		color: #1c1d19;
+		font: 600 1.0625rem/1.2 var(--sans);
+		white-space: nowrap;
+		box-shadow: 0 3px 0 #17221c, 0 6px 28px #0004;
+	}
+	.load span {
+		font-weight: 400;
+		margin-left: 0.4rem;
+	}
+	.load:hover {
+		background: #e8e9e2;
+	}
+	.load:focus-visible {
+		outline-color: #fff;
+	}
+	.status {
+		position: absolute;
+		left: 0.75rem;
+		bottom: 0.75rem;
+		margin: 0;
+		padding: 0.25rem 0.6rem;
+		background: rgb(20 21 18 / 0.82);
+		color: #fff;
+		font-variant-numeric: tabular-nums;
+	}
+	.status:empty {
+		display: none;
+	}
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.65rem 1.5rem;
+		padding: 0.85rem var(--inset);
+		background: var(--wash);
+	}
+	.controls label {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		flex: 1 1 19rem;
+	}
+	.elapsed {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		font-size: 0.875rem;
+		min-width: 5em;
+		text-align: right;
+	}
+	.controls input {
+		flex: 1;
+		min-width: 3rem;
+		height: 1.75rem;
+		accent-color: var(--green);
+	}
+	.places {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.controls button {
+		min-height: 2.6rem;
+		padding: 0 0.7rem;
+		border: 1px solid var(--line);
+		background: var(--paper);
+	}
+	.controls button:hover {
+		border-color: var(--green);
+	}
+	.controls button[aria-current] {
+		background: var(--green);
+		color: var(--paper);
+		border-color: var(--green);
+	}
+	.summit:fullscreen {
+		display: flex;
+		flex-direction: column;
+	}
+	.summit:fullscreen .stage {
+		flex: 1;
+		min-height: 0;
+		aspect-ratio: auto;
+		border: 0;
+	}
+	.summit:fullscreen canvas {
+		touch-action: none;
+	}
+	.summit:fullscreen .controls {
+		border: 0;
+	}
+	@media (max-width: 46rem) {
+		.stage {
+			aspect-ratio: 1 / 1;
+			max-height: 62svh;
+		}
+		.places {
+			flex: 1 1 100%;
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.places button {
+			padding: 0.25rem;
+			font-size: 0.85rem;
+		}
+		.summit:fullscreen .stage {
+			max-height: none;
+		}
+	}
+	@media (max-height: 30rem) and (orientation: landscape) {
+		.summit:fullscreen .places {
+			display: none;
+		}
+	}
+</style>

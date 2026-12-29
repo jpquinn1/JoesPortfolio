@@ -1,0 +1,190 @@
+---
+/* Stagger the flakes across the sky. A repeatable pattern keeps them in
+   place across rebuilds, and negative delays start midway through the fall. */
+const flakes = Array.from({ length: 64 }, (_, i) => {
+	const left = (i * 61.8034 % 100).toFixed(2);
+	const duration = 13 + i * 7 % 9;
+	const phase = (i * 0.3829 + i * i * 0.017) % 1;
+	const size = [3, 2, 4, 3, 2][i % 5];
+	const fall = 64 + i * 13 % 36;
+	return `left:${left}%;width:${size}px;height:${fall}%;animation-duration:${duration}s;animation-delay:-${(phase * duration).toFixed(2)}s`;
+});
+---
+
+<script is:inline>
+	// Set the season before the first paint, even on a long-lived static build.
+	{
+		const month = new Date().getMonth();
+		document.documentElement.classList.toggle('winter', month === 11 || month < 2);
+	}
+</script>
+
+<div class="sky">
+	<button class="sun" type="button" aria-label="Switch seasons" disabled>
+		<svg aria-hidden="true" viewBox="0 0 32 32">
+			<path d="M11 0h10v1h3v2h3v2h2v3h2v3h1v10h-1v3h-2v3h-2v2h-3v2h-3v1H11v-1H8v-2H5v-2H3v-3H1v-3H0V11h1V8h2V5h2V3h3V1h3z" />
+		</svg>
+	</button>
+	<svg class="wisp" aria-hidden="true" viewBox="0 0 104 10">
+		<path d="M0 8h12V6h8V4h11V2h8V0h13v2h6v2h10v2h6v2h18v2H0zm98 0h6v2h-6z" />
+	</svg>
+	<div class="snow" aria-hidden="true">
+		{flakes.map(style => <span style={style} />)}
+	</div>
+	<button class="motion" type="button" hidden>
+		<svg aria-hidden="true" viewBox="0 0 16 16">
+			<path class="pause" d="M4 3h3v10H4zm5 0h3v10H9z" />
+			<path class="play" d="M4 2l10 6-10 6z" />
+		</svg>
+	</button>
+</div>
+
+<script>
+	const root = document.documentElement;
+	const sky = document.querySelector<HTMLElement>('.sky')!;
+	const sun = sky.querySelector<HTMLButtonElement>('.sun')!;
+	const motion = sky.querySelector<HTMLButtonElement>('.motion')!;
+	let paused = false;
+	let visible = true;
+
+	function update() {
+		sun.title = root.classList.contains('winter') ? 'Switch to summer' : 'Switch to winter';
+		sun.setAttribute('aria-label', sun.title);
+		motion.title = paused ? 'Play scenery' : 'Pause scenery';
+		motion.setAttribute('aria-label', motion.title);
+		motion.classList.toggle('paused', paused);
+		sky.parentElement!.style.setProperty('--scene-motion', paused || !visible ? 'paused' : 'running');
+	}
+
+	sun.addEventListener('click', () => {
+		root.classList.toggle('winter');
+		update();
+	});
+	motion.addEventListener('click', () => {
+		paused = !paused;
+		update();
+	});
+	sun.disabled = motion.hidden = false;
+	update();
+	new IntersectionObserver(([entry]) => {
+		visible = entry.isIntersecting;
+		update();
+	}).observe(sky);
+</script>
+
+<style>
+	.sky {
+		--sun-x: 78%;
+		--sun-y: 35%;
+		position: absolute;
+		inset: 0 0 8rem;
+		pointer-events: none;
+		overflow: hidden;
+		background: radial-gradient(ellipse 28% 58% at var(--sun-x) var(--sun-y), #fff6ceae, transparent),
+			linear-gradient(#c7e9fa, #e8f7f9 46%, #ffe8bd 85%);
+	}
+	:global(.winter) .sky {
+		background: radial-gradient(ellipse 32% 60% at var(--sun-x) var(--sun-y), #ffedd2a3, transparent),
+			linear-gradient(#b8d9f1, #deecf7 42%, #ffebd7 79%);
+	}
+	button {
+		position: absolute;
+		pointer-events: auto;
+		cursor: pointer;
+		border: 0;
+		padding: 0;
+		border-radius: 50%;
+		background: transparent;
+		z-index: 1;
+	}
+	svg {
+		display: block;
+		shape-rendering: crispEdges;
+	}
+	.sun {
+		left: var(--sun-x);
+		top: var(--sun-y);
+		translate: -50% -50%;
+		width: clamp(4.5rem, 6.3vw, 6.25rem);
+		fill: #ffca57;
+		filter: drop-shadow(0 0 28px #ffda7f);
+	}
+	:global(.winter) .sun {
+		fill: #ffcb83;
+		filter: drop-shadow(0 0 28px #ffdfae);
+	}
+	.sun:is(:hover, :focus-visible) { filter: drop-shadow(0 0 22px #fff) brightness(1.07); }
+	.wisp {
+		position: absolute;
+		left: var(--sun-x);
+		top: var(--sun-y);
+		translate: -12% 145%;
+		width: clamp(7rem, 11vw, 12rem);
+		fill: #fffcf0d9;
+		z-index: 1;
+	}
+	.motion {
+		right: 1rem;
+		top: 1rem;
+		width: 2.25rem;
+		height: 2.25rem;
+		background: #ffffff52;
+		fill: #3d6170;
+	}
+	.motion svg { margin: auto; width: 1rem; }
+	.motion:hover { background: #fff9; }
+	.motion:not(.paused) .play, .motion.paused .pause { display: none; }
+	.snow, .motion { display: none; }
+	:global(.winter) .snow { display: block; }
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.winter) .motion:not([hidden]) { display: block; }
+	}
+	.snow span {
+		position: absolute;
+		top: 0;
+		animation: fall linear infinite;
+		animation-play-state: var(--scene-motion, paused);
+	}
+	.snow span::before {
+		content: '';
+		display: block;
+		aspect-ratio: 1;
+		background: #fff;
+	}
+	@keyframes fall {
+		0% { transform: translate(0, -2%); opacity: 0; }
+		16% { opacity: 0.9; }
+		38% { transform: translate(18px, 37%); }
+		59% { opacity: 0.9; }
+		72% { transform: translate(10px, 71%); }
+		100% { transform: translate(23px, 99%); opacity: 0; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.snow span { animation-play-state: paused; }
+	}
+	@media (max-width: 62rem) {
+		.sky { --sun-x: 84%; }
+	}
+	@media (max-width: 50rem) {
+		.sky { bottom: 11.5rem; --sun-x: 87%; --sun-y: calc(100% - 7.25rem - 14vw); }
+		.sun { width: 3.75rem; }
+		.snow span:nth-child(even) { display: none; }
+	}
+	@media (max-width: 36rem) {
+		.sky { bottom: 16rem; --sun-x: 86%; --sun-y: calc(100% - 4.25rem - 21vw); }
+		.sun { width: 2.875rem; }
+		.wisp { width: 5rem; }
+		.motion { top: 0.4rem; right: 0.5rem; width: 2rem; height: 2rem; }
+	}
+	@media (prefers-color-scheme: dark) {
+		.sky, :global(.winter) .sky {
+			background: radial-gradient(ellipse 22% 45% at var(--sun-x) var(--sun-y), #929fd52b, transparent),
+				linear-gradient(#102038, #233e5d 56%, #876980 89%);
+		}
+		.sun, :global(.winter) .sun { fill: #fff4d7; filter: drop-shadow(0 0 22px #dee3ff63); }
+		.wisp { fill: #819bbcaa; }
+		.snow { opacity: 0.65; }
+		.motion { fill: #d5e4f7; background: #c2dcff17; }
+		.motion:hover { background: #c2dcff38; }
+	}
+</style>

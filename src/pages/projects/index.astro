@@ -1,36 +1,148 @@
 ---
 import { getCollection } from 'astro:content';
+import ProjectList from '../../components/ProjectList.astro';
 import { STUDIO_URL } from '../../consts';
 import Layout from '../../layouts/Layout.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
-import '../../styles/portfolio-work.css';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const professional = projects.filter(({ data }) => data.category !== 'personal');
-const personal = projects.filter(({ data }) => data.category === 'personal');
+const work = projects.filter(({ data }) => data.category === 'professional');
+const own = projects.filter(({ data }) => data.category === 'personal');
 ---
 
-<Layout title="Projects — Joe Quinn" description="Engineering tools, connected systems and personal software projects by Joe Quinn.">
-  <header class="work-page-header work-section">
-    <p class="section-label">Project collection</p>
-    <h1>Ideas, made useful.</h1>
-    <p>Software for real equipment, real workflows, and the people behind them.</p>
-    <nav class="work-category-links" aria-label="Project categories">
-      <a href="#professional">Professional work <span>{professional.length.toString().padStart(2, '0')}</span></a>
-      <a href="#personal">Personal projects <span>{personal.length.toString().padStart(2, '0')}</span></a>
-    </nav>
-  </header>
-  <section id="professional" class="work-section work-index-group" aria-labelledby="professional-title">
-    <div class="work-section-heading">
-      <div><p class="section-label">01 / Professional</p><h2 id="professional-title">Applications &amp; contributions.</h2></div>
-    </div>
-    <p class="work-section-intro">Original application work, focused team contributions, and engineering prototypes. My role is outlined in each project.</p>
-    <div class="work-grid">{professional.map((project) => <ProjectCard href={`/projects/${project.id}`} {...project.data} />)}</div>
-  </section>
-  {personal.length > 0 && <section id="personal" class="work-section work-index-group work-personal-section" aria-labelledby="personal-title">
-    <div class="work-section-heading"><div><p class="section-label">02 / Personal</p><h2 id="personal-title">Built out of curiosity.</h2></div></div>
-    <p class="work-section-intro">Independent experiments in daily routines, self-hosting, and personal workflows.</p>
-    <div class="work-grid">{personal.map((project) => <ProjectCard href={`/projects/${project.id}`} {...project.data} />)}</div>
-  </section>}
-  <div class="work-section work-closing"><p>Have a practical problem to solve?</p><a href={`${STUDIO_URL}#contact`} class="work-text-link">Work with me <span aria-hidden="true">↗</span></a></div>
+<Layout title="Work" description="My engineering projects at Trackman and PGA TOUR ShotLink, from embedded firmware to broadcast tools, plus a few things I’ve built for myself.">
+	<header class="opening">
+		<h1>My work</h1>
+		<p class="text">
+			I’ve spent a lot of time on both sides of a support call. These are the tools I’ve built for the people in the
+			studio and the crew out on the course, plus a few projects I started at home.
+		</p>
+		<nav class="jump" aria-label="Project groups">
+			<a href="#work">Trackman &amp; PGA TOUR ({work.length})</a>
+			<a href="#personal">Personal projects ({own.length})</a>
+		</nav>
+	</header>
+
+	<div class="search small" hidden>
+		<label>
+			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+				<circle cx="8" cy="8" r="6" /><path d="m12.5 12.5 5.5 5.5" />
+			</svg>
+			<input type="search" placeholder="Search projects or tools" aria-label="Search projects and technologies" />
+		</label>
+		<span class="quiet examples">Try</span>
+		{['C++', 'Swift', 'Python', 'React', '3D'].map((term) => <button type="button">{term}</button>)}
+		<button type="button" class="reset" hidden>Clear</button>
+	</div>
+	<p role="status" class="small matches"></p>
+
+	<section id="work">
+		<h2>Trackman &amp; PGA TOUR</h2>
+		<ProjectList projects={work} />
+	</section>
+
+	<section id="personal">
+		<h2>Personal projects</h2>
+		<ProjectList projects={own} />
+	</section>
+
+	<p class="section text">
+		I also take on freelance work through <a href={`${STUDIO_URL}#contact`}>Quinn Software Studio</a>.
+	</p>
 </Layout>
+
+<script>
+	const search = document.querySelector<HTMLElement>('.search')!;
+	const input = search.querySelector('input')!;
+	const clear = search.querySelector<HTMLButtonElement>('.reset')!;
+	const matches = document.querySelector<HTMLElement>('.matches')!;
+	const groups = [...document.querySelectorAll<HTMLElement>('main section')];
+	const filter = () => {
+		const query = input.value.trim().toLowerCase();
+		let count = 0;
+		for (const group of groups) {
+			const rows = [...group.querySelectorAll('li')];
+			for (const row of rows) {
+				row.hidden = !row.textContent.toLowerCase().includes(query);
+				if (!row.hidden) count++;
+			}
+			group.hidden = rows.every((row) => row.hidden);
+		}
+		clear.hidden = !query;
+		matches.textContent = !query ? '' : count === 0
+			? 'No projects found. Try a different tool or a shorter search.'
+			: `${count} ${count === 1 ? 'project' : 'projects'} found`;
+	};
+
+	search.hidden = false;
+	input.addEventListener('input', filter);
+	for (const button of search.querySelectorAll('button')) {
+		button.addEventListener('click', () => {
+			input.value = button === clear ? '' : button.textContent;
+			filter();
+			if (button === clear) input.focus({ preventScroll: true });
+		});
+	}
+	for (const link of document.querySelectorAll('.jump a')) {
+		link.addEventListener('click', () => {
+			input.value = '';
+			filter();
+		});
+	}
+	window.addEventListener('pageshow', filter);
+</script>
+
+<style>
+	section { margin-top: 2.5rem; }
+	section h2 { font-size: 1.45rem; margin-bottom: 1.1rem; }
+	.search:not([hidden]) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+		margin-top: 2.25rem;
+	}
+	.search label {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		flex: 1 0 min(100%, 20rem);
+		color: var(--quiet);
+		padding-inline: 0.9rem;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+	}
+	.search label:focus-within {
+		outline: 2px solid var(--green);
+	}
+	.search input {
+		width: 100%;
+		min-width: 0;
+		height: 3rem;
+		font-size: 1rem;
+		color: var(--ink);
+		outline: none;
+		border: none;
+		background: transparent;
+	}
+	.search input::placeholder { color: var(--quiet); }
+	.examples { margin-inline: 0.75rem 0.15rem; }
+	button {
+		background: var(--wash);
+		border: 1px solid transparent;
+		color: var(--green);
+		font-size: 0.875rem;
+		font-weight: 600;
+		border-radius: var(--radius);
+		padding: 0.5rem 0.8rem;
+		cursor: pointer;
+	}
+	button:hover { border-color: currentColor; }
+	.reset { background: none; text-decoration: underline; }
+	.matches:not(:empty) { margin-top: 1rem; }
+	@media (max-width: 48rem) {
+		.examples { display: none; }
+		.search label { flex-basis: 100%; }
+		button { padding-inline: 0.6rem; }
+	}
+</style>

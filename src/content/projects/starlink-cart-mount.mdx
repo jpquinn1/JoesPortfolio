@@ -1,0 +1,81 @@
+---
+title: "Starlink Cart Mount"
+description: "We borrow different golf carts every week. I designed a Starlink mount we could clamp to the basket without drilling holes."
+category: "professional"
+sprite: "dish"
+role: "Design, parts and 3D printing"
+when: "October and November 2026"
+status: "Used on carts at a tournament in November 2026"
+built: "Fusion 360, Blender, film-set clamps, one part printed in ASA"
+state: "Used at a tournament"
+image: "../../assets/work/cart-mount/old-and-new-wide.jpg"
+imageAlt: "Two golf carts with Starlink dishes on poles. The white pole in front leans to one side, and the thin black pole behind it stands straight."
+order: 5
+updated: 2026-11-22
+---
+
+import oldAndNew from '../../assets/work/cart-mount/old-and-new-wide.jpg';
+import whole from '../../assets/work/cart-mount/old-and-new.jpg';
+import foot from '../../assets/work/cart-mount/foot-and-clamp.jpg';
+import above from '../../assets/work/cart-mount/from-above.jpg';
+import brace from '../../assets/work/cart-mount/lower-brace-render.webp';
+import face from '../../assets/work/cart-mount/foot-render.webp';
+
+We can't measure the carts before we get to a tournament. Each cart carrying a Trackman radar needs an internet connection, so we have to find a way to keep a tall pole with a Starlink dish and router upright on whatever cart shows up.
+
+<Figure wide eager src={oldAndNew} alt="Two golf carts with Starlink dishes on poles in front of palm trees. The thick white pole in front leans to the left. The thin black pole behind it stands straight.">
+	My mount is on the black pole in back. You can see how far the old white one was leaning.
+</Figure>
+
+## Why the old pole leaned
+
+<div class="ground carts" role="img" aria-label="Drawing of two carts. On the first the pole leans, and on the second it stands straight.">
+	<Sprite name="cartOld" scale={4} />
+	<Sprite name="cart" scale={4} />
+</div>
+
+<p class="small quiet">Left, the old mount. Right, the new one.</p>
+
+We'd tighten the ball joints on the camera arms as hard as we could and they'd still slip. The dish sits at the end of a long lever, so every bump in the path puts a load on those joints. We added hose clamps, which held but were awkward to use.
+
+## What I changed
+
+I joined two film-set clamps at a right angle with a solid stud. One grips the rim of the cart's basket, the other grips the pole, and the joint between them can't rotate.
+
+Farther down, I added a double clamp between the pole and a short pipe on the basket. That second point keeps the pole from swinging around the top clamp.
+
+I only had to make one part for the pole, a slotted plate to hold the pipe. Two screws pass between the basket wires and tighten with wing nuts. The slots let me adjust for the spacing of the wires, and rubber pads keep the plate from sliding.
+
+<div class="side-by-side">
+	<Figure max={32} src={foot} alt="Close-up of a white printed plate with slots and four round rubber pads, bolted to a wire basket. A black clamp joins it to a padded black pole.">
+		The printed plate on a basket, with the lower clamp holding the pole.
+	</Figure>
+	<Figure max={32} src={above} alt="Looking down on the back of a green golf cart. Two clamps join the pole to the rim of the basket, with a third clamp lower down.">
+		From above. The two upper clamps are locked together at a right angle. The jointed arm at the bottom isn't part of the mount.
+	</Figure>
+</div>
+
+<div class="side-by-side">
+	<Figure max={32} src={brace} alt="CAD render of a slotted plate with a short pipe standing out from it and a double clamp joining the pipe to a pole">
+		My CAD model of the lower brace.
+	</Figure>
+	<Figure max={32} src={face} alt="CAD render of the side of the plate that faces the basket, with four round pads and a hexagonal pocket for the bolt">
+		The side that faces the basket. The six-sided pocket stops the bolt from turning.
+	</Figure>
+</div>
+
+## Seven versions and one printed part
+
+I went through seven designs between late October and November 12. I scrapped one because I'd need the cart measurements in advance. The quote for a laser-cut plate on another came back at over $500.
+
+I ended up buying the clamps off the shelf and printing the 160 × 180 mm plate myself. It takes 16 hours and about 200 grams of ASA, a plastic that holds up in the sun. The router has its own smaller printed plate that fits the same style of clamp.
+
+<Figure max={26} src={whole} alt="The same two carts in a tall picture that shows the whole length of both poles, down to the baskets they're attached to">
+	Both mounts from basket to dish.
+</Figure>
+
+## On the course
+
+We used the new mount at a tournament alongside a cart that still had the old one. Before building it, I checked the fit in CAD, including whether I could get to every screw. I haven't measured the load limit or how the mount holds up over months of bumps. My instructions still call for lowering the pole before driving.
+
+The dishes also tell [Field Monitor](/projects/field-monitor) where each cart is.

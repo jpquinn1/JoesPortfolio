@@ -1,50 +1,88 @@
 ---
-title: "Broadcast Field Monitor"
-description: "A collector and phone-friendly dashboards that bring equipment health into one view for broadcast field teams."
-screenshot: "../../assets/projects/captures/field-monitor.png"
-screenshotAlt: "Broadcast Field Monitor showing equipment health and battery diagnostics"
+title: "Field Monitor"
+description: "Our broadcast crew used my dashboard to check each cart’s radar, router and Starlink connection across all four rounds of a tournament."
 category: "professional"
-role: "Full-stack development"
-status: "Sandbox / field validation"
-highlights:
-  - "Equipment health in one view"
-  - "Queued telemetry and stale-state handling"
-  - "Separate volunteer and admin views"
-tools:
-  - "python"
-  - "react"
-  - "typescript"
-  - "azure"
-  - "postgresql"
-  - "docker"
-tags:
-  - "Field operations"
-  - "Monitoring"
-  - "Mobile web"
-order: 9
-featured: false
-mediaNote: "Running field dashboard with local simulator data, including battery and connectivity scenarios."
+sprite: "tablet"
+role: "Design, code and deployment"
+when: "October and November 2026"
+status: "Ran through the CME Group Tour Championship, November 19–22, 2026"
+built: "Python, FastAPI, React, TypeScript, three.js, MapLibre, PostgreSQL, Azure Container Apps, an Android tablet app"
+state: "Used at a tournament"
+image: "../../assets/work/field-monitor/course-map.webp"
+imageAlt: "Aerial map of a golf course with two numbered carts, radar positions on four tees, and a list showing what each radar is doing"
+order: 3
+updated: 2026-12-28
 ---
 
-## Context
+import courseMap from '../../assets/work/field-monitor/course-map.webp';
+import healthy from '../../assets/work/field-monitor/tablet-healthy.webp';
+import routeLost from '../../assets/work/field-monitor/tablet-route-lost.webp';
+import onCart from '../../assets/work/field-monitor/tablet-on-a-cart.jpg';
+import shotViewer from '../../assets/work/field-monitor/shot-viewer.webp';
+import timeline from '../../assets/work/field-monitor/timeline.webp';
 
-A broadcast cart carries several systems with different failure modes: a radar, router, satellite connection and battery. When a route disappears, a dashboard should not declare every device behind it broken.
+When a radar drops off the screen in the studio, the crew on the cart needs to know what to check first. Is the radar still connected to the router? Does the Starlink dish have a clear view of the sky?
 
-## What I built
+I built Field Monitor so the person standing next to the cart and the person in the studio could see the same readings.
 
-- **Local collector:** device polling, identity checks, event setup and queued telemetry uploads.
-- **Shared health rules:** distinguish unavailable, unsupported, stale and current readings.
-- **Hosted views:** a phone-friendly volunteer dashboard and a separate administrator interface.
-- **Battery path:** a worker that forwards Azure IoT Hub messages independently of the collector connection.
+<Figure wide eager src={courseMap} alt="Dark interface with an aerial map of a golf course. Carts 1 and 2 are shown on the seventeenth and fifteenth holes, radars are marked on the tees, and a list on the right shows two carts live and six radars, one of them offline.">
+	The course map during the final round of the CME Group Tour Championship. Each cart is drawn where its Starlink dish says it is. Radar serial numbers are blanked out.
+</Figure>
 
-## Design decisions
+## How it works
 
-Missing data is not zero, and network reachability is not operational readiness. The interface preserves these distinctions so someone in the field can decide what to investigate.
+I wrote a collector that runs on a server in the studio. It checks each radar, router and dish and sends the readings to a web service. The crew on a cart can pull up their own equipment on a tablet or phone. The studio can see every cart at once.
 
-Device readings are deduplicated and ordered, while polling thresholds reduce status flicker. Local and hosted views share the same health logic. Event lifecycle controls support the rhythm of a tournament, including setup and overnight pauses.
+<div class="side-by-side">
+	<Figure src={healthy} alt="Tablet page with green rows for radar, router and Starlink, each marked strong or good, and a battery at 82 percent">
+		A healthy cart. The rows are large and colored so the answer can be read at a glance.
+	</Figure>
+	<Figure src={routeLost} alt="Tablet page with a yellow radar row that says to move the cart closer, a red router row marked lost, and a gray Starlink row marked no reading">
+		The studio lost the router, so it can't tell how the dish is doing. Both tablet screens use simulated data.
+	</Figure>
+</div>
 
-## Project overview
+I had to be careful about what those checks could actually tell us.
 
-The system combines a Python collector, React interfaces, persistent local/cloud state and Azure deployment definitions. A local desktop console supports configuration and network checks; the hosted service makes the resulting information available to people using phones.
+- I show a missing reading as “no reading.” A zero could be a real measurement.
+- When a router drops out, I mark everything behind it as unknown. The dish could be working perfectly.
+- It takes three failed checks in a row to mark a device down and two good ones to bring it back. That keeps the screen from flickering on a spotty connection.
 
-The current implementation has local and sandbox deployment evidence. Some device integrations still require live field validation, and the Windows packaging path is separate from a completed release. Simulator scenarios make it possible to examine route loss, stale battery readings and other conditions before connecting the full equipment stack.
+<Figure max={30} src={onCart} alt="A rugged Trackman tablet mounted in a golf cart, showing Field Monitor's list of connections with nine of ten radars offline">
+	The tablet on a cart the week of the tournament, with nine of the ten radars not answering yet.
+</Figure>
+
+## Monitoring a live broadcast without changing it
+
+Some addresses on the radar control server can restart a radar with a simple read request. I needed to make sure the monitor could never trigger one during a broadcast.
+
+I limited the collector to a short list of safe addresses and check that list again just before each request goes out. On the live shot feed, the only message my code can send is the one that subscribes.
+
+## What the studio sees
+
+Along with the map, the studio gets battery and tilt readings for each radar. I also added a 3D view of each shot as it comes in and a timeline for looking back at a problem.
+
+<Figure wide src={shotViewer} alt="Three-dimensional view of a tee shot on hole 11 drawn as an orange line, with ball speed 153.9 mph, carry 249 yards, height 84 feet, launch 12.8 degrees and spin 1,974 rpm">
+	A tee shot on hole 11 in the final round, a moment after the radar tracked it. The scene is drawn in code, with no 3D models to download.
+</Figure>
+
+<Figure wide src={timeline} alt="Timeline with rows for radar link, router, Starlink, radar state, shots, delay, data lost, sky blocked, radar ping and battery over one hour">
+	In this simulated hour, the dish loses its view of the sky. The delay and packet loss go up just as the radar readings stop.
+</Figure>
+
+## What changed during tournament week
+
+I put out 29 versions between Tuesday and Sunday. A few things I caught that week changed how I build and deploy the app.
+
+- **“Online” meant two things.** A radar answering on the network looked healthy even when it wasn't connected to the control server. During the final round, I added a separate warning for that connection.
+- **The wrong version stayed live.** My manual deployment overlapped with an automatic one. Both had the same version label, so the cloud kept the older build. Every health check passed. I now check which build actually answers after a deployment.
+- **One radar stayed on the wrong hole.** The radar only reports its location when it connects. If it appears farther from its cart than Wi-Fi could reach, I now use the cart's position on the map.
+- **A warning took over the screen.** On a tablet, one long warning squeezed the cart name down to a single letter per line.
+
+## By the final round
+
+Six radars came online, four on tees and two on carts. I could see the router, dish, radar and position of both carts. I haven't measured how much troubleshooting time that saved.
+
+The cloud service still runs in a test environment. I've also built a cart battery sensor and tested it with recorded and simulated messages. The [Starlink mount](/projects/starlink-cart-mount) and [iPhone app for setting up each tee](/projects/field-setup-studio) were part of the same tournament week.
+
+<p class="small quiet">TRACKMAN® and the Tracer Logo are registered trademarks of Trackman A/S.</p>

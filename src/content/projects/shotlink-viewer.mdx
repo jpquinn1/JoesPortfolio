@@ -1,50 +1,39 @@
 ---
 title: "ShotLink Recording Viewer"
-description: "A focused workbench integration that connects golf-shot metadata with Azure broadcast recordings."
-screenshot: "../../assets/projects/captures/shotlink-viewer.png"
-screenshotAlt: "ShotLink recording browser with player, stroke, club and event metadata"
+description: "I added a search tool to Trackman’s analysis software so engineers can find a radar recording by player, round, hole and stroke."
 category: "professional"
-role: "Workbench integration contributor"
-status: "Implemented contribution"
-highlights:
-  - "Search by golf-event context"
-  - "Correlate shots and recordings"
-  - "Download directly into the workbench"
-tools:
-  - "python"
-  - "qt"
-  - "azure"
-  - "git"
-tags:
-  - "API integration"
-  - "Desktop tooling"
-  - "Broadcast analysis"
-order: 8
-featured: false
-mediaNote: "Actual Qt viewer rendered with offline sample records. The Azure account, players and events are demonstration values."
+sprite: "flag"
+role: "I added this viewer to a larger shared program"
+when: "March to July 2026"
+status: "Part of an internal analysis program at Trackman"
+built: "Python, Qt, Azure Blob Storage"
+state: "Contribution"
+image: "../../assets/work/shotlink-viewer/viewer.webp"
+imageAlt: "Desktop window listing recordings with player, shot number, club and event for each"
+order: 19
+updated: 2026-07-16
 ---
 
-## Context
+import viewer from '../../assets/work/shotlink-viewer/viewer.webp';
 
-A recording filename is rarely how someone remembers a shot. Analysts and support staff think in terms of a tournament, round, hole, player and stroke.
+If I'm looking for a player's second shot on 14 in the third round, I probably don't know what time they hit it. The radar recording is filed under a timestamp. I used ShotLink data to connect those two ways of identifying the shot.
 
-## My contributions
+<Figure wide eager src={viewer} alt="A plain desktop window with fields for account, container and round, and a table of eight recordings with player, shot number, club, type and event for each">
+	The viewer with sample recordings and players.
+</Figure>
 
-- **Recording browser:** list and navigate Azure broadcast captures inside the existing workbench.
-- **Metadata indexing:** use ShotLink context to associate events with stored recordings.
-- **Matching and caching:** correlate event identifiers with timestamp fallbacks and reuse fetched metadata.
-- **Desktop integration:** connect selection, download progress and import to the established analysis workflow.
+## What I added
 
-## Design decisions
+- I built a browser for recordings in Azure, organized by event and round.
+- I indexed the PGA TOUR's shot data and matched each shot to its recording.
+- I connected downloads to the existing desktop app so engineers can open a shot directly in their analysis tools.
 
-The viewer is an extension of FusionWorkbench, so it follows the host application's interaction model. Asynchronous work and Qt signals keep network operations separate from the desktop window.
+## Matching a shot to a recording
 
-Golf identifiers also need domain-aware handling. Tournament-code differences, round context and incomplete metadata belong in the integration layer, with tests around parsing and matching behavior.
+I match most shots by event number and fall back to the timestamp when that number is missing. The two systems sometimes use different tournament codes. After fixing bugs in those matches, I added tests for the code mappings.
 
-## Project overview
+I used the host app's existing system for background work so engineers can keep using the window during a download.
 
-This was a scoped contribution within the much larger VisionDevelopment repository. I added the browser and indexing helpers, integrated them with workbench window management and contributed regression fixes for matching and tournament codes.
+## Where the viewer fits
 
-The purpose is a shorter route from a recognizable shot to the recording someone needs to inspect. It joins existing services and analysis tools; it does not generate the source radar data or implement the surrounding vision engine.
-
-The integration is present in the local contribution history. Its value is the workflow it enables: use familiar event metadata to locate a capture, then continue analysis in the tool the team already uses.
+My part was the viewer, the index and the integration with the desktop app. The team already had the analysis tools engineers use once the recording opens.

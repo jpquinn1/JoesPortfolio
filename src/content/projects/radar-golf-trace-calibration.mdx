@@ -1,74 +1,45 @@
 ---
 title: "Radar-to-Video Calibration"
-description: "A 3D workspace and camera-calibration pipeline for projecting radar trajectories onto recorded video."
-screenshot: "../../assets/projects/captures/radar-golf-trace-calibration.png"
-screenshotAlt: "3D calibration workspace with a radar trajectory, coordinate axes and virtual camera controls"
-cardVideo:
-  src: "/projects/radar-golf-trace-calibration/ui-and-trace-preview.mp4"
-  poster: "../../assets/projects/radar-video-poster.jpg"
-  label: "UI to real shot · 11 sec"
+description: "Before I tried live tracing on an iPhone, I used OpenCV and a virtual camera to line up radar tracks with recorded video."
 category: "professional"
-role: "Application & calibration workflow development"
-status: "Research prototype"
-highlights:
-  - "Reusable camera profiles"
-  - "Interactive 3D alignment"
-  - "Projected trajectory overlays"
-tools:
-  - "python"
-  - "opencv"
-  - "react"
-  - "fastapi"
-  - "blender"
-tags:
-  - "Computer vision integration"
-  - "3D geometry"
-  - "Video tooling"
-order: 5
-featured: true
-mediaNote: "Four seconds of the UI walkthrough, followed by the full rendered shot demo. This illustrates the prototype workflow, not independently measured projection accuracy."
+sprite: "board"
+role: "Design and code"
+when: "Spring and summer 2026"
+status: "Research prototype. The idea now continues live in AR Tracing Studio"
+built: "Python, OpenCV, FastAPI, React Three Fiber, Blender"
+state: "Prototype"
+image: "../../assets/work/video-calibration/workspace.webp"
+imageAlt: "Three-dimensional workspace with a golf ball's flight drawn as a yellow curve above a grid, with camera controls on the right"
+order: 16
+updated: 2026-09-27
 ---
 
-## Context
+import workspace from '../../assets/work/video-calibration/workspace.webp';
+import traced from '../../assets/work/video-calibration/traced-shot.mp4';
+import tracedPoster from '../../assets/work/video-calibration/traced-shot.jpg';
 
-Radar trajectories and camera footage describe the same event in different coordinate systems. Aligning them requires a camera model, a pose and a consistent treatment of the original trajectory.
+The camera and the radar see the same shot from different spots. To make the trace follow the ball on screen, I had to account for the camera's position, the direction it faced and the distortion from the lens.
 
-This prototype worked with recorded footage. The work continues live, on a phone, in [AR Tracing Studio](/projects/ar-tracing-studio).
+<Clip max={19} src={traced} poster={tracedPoster} label="A golfer hits a shot on a practice range and a yellow line follows the ball's flight up and away">
+	I added the yellow trace after recording this shot on a practice range.
+</Clip>
 
-## What I built
+## How it works
 
-- **Trajectory adapters:** normalize source messages into a common shot representation.
-- **Calibration workflow:** reusable camera profiles, lens-distortion parameters and ChArUco-based intrinsic calibration.
-- **3D workspace:** inspect the radar, ball start, virtual camera and projected trace together.
-- **Rendering path:** project the trajectory into image coordinates and export a video overlay.
+1. **Measure the lens.** I film a printed calibration board from several angles and use OpenCV to measure how the lens bends straight lines. I save that profile for the next time I use the camera.
+2. **Place the camera.** I move a virtual camera in a 3D scene with the radar, the ball and the flight. Each adjustment updates the line on the video.
+3. **Draw the flight.** The renderer projects every point of the radar track into the picture and saves the finished video.
 
-<figure>
-  <img src="/projects/radar-golf-trace-calibration/scene-workspace.png" alt="Interactive 3D workspace showing camera placement, a radar trajectory and calibration controls." loading="lazy" />
-  <figcaption>The workspace connects camera placement with the resulting image projection.</figcaption>
-</figure>
+<Figure wide src={workspace} alt="Dark 3D workspace. A yellow curve rises from a ball next to a small radar box and falls far away. Sliders on the right set the camera's position, rotation and field of view.">
+	The workspace, with a sample flight. The sliders on the right move the virtual camera.
+</Figure>
 
-## Design decisions
+## Keeping the flight true to the recording
 
-Calibration is saved as data rather than left inside an editing session. Camera intrinsics, pose and scene configuration can be reused by the viewer and renderer, which makes experiments easier to compare.
+I save the lens profile and camera position in a file that both the workspace and the renderer read. That lets me try a different setup and go back to the first one for comparison.
 
-The work integrates OpenCV and existing radar data; it does not replace their underlying algorithms. Visual alignment is useful for development, while projection accuracy still needs explicit validation.
+I can move the starting point and rotate the flight. I keep the shape of the radar track fixed, so if the trace still misses the ball, I have to go back and check the setup.
 
-## Project overview
+## What I learned
 
-The prototype combines a Python projection/rendering layer with FastAPI and a React Three Fiber workspace. Related Blender experiments explore the same geometry through a separate scene workflow.
-
-My committed application baseline covers the calibration, projection and web experience. Later desktop-launcher work extends the local workflow. The emphasis is repeatable experimentation: preserve the camera model, inspect how a 3D flight maps into pixels, and review the rendered result.
-
-<figure>
-  <video controls playsinline preload="metadata" muted>
-    <source src="/projects/radar-golf-trace-calibration/app-demo.mp4" type="video/mp4" />
-  </video>
-  <figcaption>Application walkthrough of the calibration and tracing workflow.</figcaption>
-</figure>
-
-<figure>
-  <video controls playsinline preload="metadata" muted>
-    <source src="/projects/radar-golf-trace-calibration/final-trace.mp4" type="video/mp4" />
-  </video>
-  <figcaption>Rendered trajectory overlay from the prototype workflow.</figcaption>
-</figure>
+Lining up a shot by hand takes time. A small error in direction gets much more obvious as the ball moves away. I didn't measure the accuracy of this prototype. When I moved the work onto an iPhone in [AR Tracing Studio](/projects/ar-tracing-studio), I started measuring the gap between the trace and the ball frame by frame.

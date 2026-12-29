@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Sprite from './Sprite.astro';
+
+interface Props {
+	projects: CollectionEntry<'projects'>[];
+	/** Heading level for the titles, to fit the page's outline. */
+	level?: 'h2' | 'h3';
+}
+
+const { projects, level: Heading = 'h3' } = Astro.props;
+---
+
+<ul class="projects">
+	{
+		projects.map(({ id, data }) => (
+			<li>
+				<a href={`/projects/${id}`}>
+					<span class="who">
+						<Sprite name={data.sprite} />
+					</span>
+					<div class="what">
+						<Heading>{data.title}</Heading>
+						<p>{data.description}</p>
+						<span class="tools">{data.built}</span>
+					</div>
+					<span class="state">{data.state}</span>
+				</a>
+			</li>
+		))
+	}
+</ul>

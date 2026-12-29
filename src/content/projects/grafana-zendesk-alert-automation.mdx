@@ -1,49 +1,45 @@
 ---
 title: "Alert-to-Ticket Automation"
-description: "An asynchronous pipeline that turns Grafana alerts into contextual Zendesk tickets, with an operations dashboard to follow each incident."
-screenshot: "../../assets/projects/captures/grafana-zendesk-dashboard.png"
-screenshotAlt: "Alert automation dashboard with filters and incident information"
+description: "I connected Grafana to Zendesk so repeat alerts update one ticket with the site, contact information and alert history."
 category: "professional"
-role: "Application & integration development"
-status: "Implemented internal tool"
-highlights:
-  - "Stateful ticket deduplication"
-  - "Site and contact enrichment"
-  - "Searchable incident dashboard"
-tools:
-  - "python"
-  - "aws"
-  - "grafana"
-  - "fastapi"
-  - "react"
-tags:
-  - "Support automation"
-  - "Serverless"
-  - "Observability"
-order: 6
-featured: true
-mediaNote: "Actual dashboard running locally with synthetic incident records. Counts and ticket states illustrate the workflow, not production outcomes."
+sprite: "bell"
+role: "Design and code"
+when: "June to August 2026"
+status: "Internal tool at Trackman, built and documented for release"
+built: "Python, AWS Lambda, SQS, DynamoDB, FastAPI, React, Grafana, Zendesk"
+state: "Internal tool"
+image: "../../assets/work/alert-tickets/dashboard.webp"
+imageAlt: "Dashboard with counts of firing alerts and open tickets, filters, and a table of tickets with severity and site"
+order: 15
+updated: 2026-08-28
 ---
 
-## Context
+import dashboard from '../../assets/work/alert-tickets/dashboard.webp';
 
-An alert is only the start of support work. Someone still needs to identify the site, find the right contacts and work out whether the same incident already has a ticket.
+When a radar goes offline, support needs to know which range it's at, who to call and whether someone's already working on it. I built a service that looks up all three as soon as Grafana sends an alert.
 
-## What I built
+<Figure wide eager src={dashboard} alt="Dark dashboard with six counts across the top, a row of filters, and a table listing each alert's state, severity, site, ticket number and when it was last seen">
+	The dashboard for following alerts and their tickets. The sites and tickets here are made up.
+</Figure>
 
-- **Fast ingestion:** a webhook hands alerts to SQS before slower contact and ticketing calls begin.
-- **Incident state:** DynamoDB tracks alert-to-ticket mappings and repeated deliveries.
-- **Support context:** ticket templates include useful site details, contacts, severity and monitoring links.
-- **Operational visibility:** a FastAPI/React dashboard exposes incident state, filters and structured logs.
+## How it works
 
-## Design decisions
+I put a queue between Grafana and Zendesk. The endpoint acknowledges the alert as soon as it reaches the queue, so a slow contact lookup doesn't trigger a retry from Grafana. A worker looks up the site and contacts, then opens or updates the ticket.
 
-Retries should not create a fresh incident every time. Stable alert keys and conditional state writes keep repeated deliveries tied to the existing ticket. Selected alert types can also group multiple affected devices at one site.
+I store the link between each alert and its ticket in DynamoDB. The dashboard uses that link to show what happened after the alert came in.
 
-A resolved monitoring signal does not automatically close the support ticket. The system preserves the distinction between a condition clearing and a person completing the support work.
+## Keeping the ticket history together
 
-## Project overview
+**Repeat alerts.** I give each alert a stable key so the worker can find an existing ticket even if Grafana sends the same message twice. For some alert types, I group all the affected devices at a site onto one ticket.
 
-The application connects Grafana, AWS serverless services and Zendesk through an asynchronous workflow. It includes status callbacks, merged-ticket handling, optional notifications and a read-side dashboard. Dry-run and controlled test modes support changes before enabling external writes.
+**Recovery.** A radar may come back online while someone's driving out to it. I leave the ticket open until a person closes it.
 
-The intended benefit is simpler triage: fewer repeated incident records and less manual context gathering. The implementation demonstrates those mechanisms; handling-time and incident-volume improvements have not been quantified.
+**Merged tickets.** When support merges two tickets, Zendesk sends a signed callback. The next alert goes to the ticket they kept.
+
+## Testing without contacting customers
+
+I added a dry run that previews what the service would send and a test mode that routes everything to a single test destination.
+
+## Release status
+
+I built and documented the tool for internal release. I haven't measured the effect on ticket handling time.

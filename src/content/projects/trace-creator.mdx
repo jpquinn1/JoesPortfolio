@@ -1,0 +1,55 @@
+---
+title: "Trace Creator"
+description: "I’m adapting my live golf tracer for someone filming their own shots at a driving range."
+category: "professional"
+sprite: "clapper"
+role: "Design and code"
+when: "December 2026"
+status: "Prototype. It hasn't been used on a phone or with a real radar"
+built: "Swift, SwiftUI, ARKit, Metal, AVFoundation"
+state: "Prototype"
+image: "../../assets/work/trace-creator/range.webp"
+imageAlt: "Phone screen with a drawn driving range, an orange line following a ball, and its speed, height and carry"
+order: 13
+updated: 2026-12-25
+---
+
+import range from '../../assets/work/trace-creator/range.webp';
+import look from '../../assets/work/trace-creator/look.webp';
+import survey from '../../assets/work/trace-creator/survey.webp';
+
+I designed [AR Tracing Studio](/projects/ar-tracing-studio) for a camera crew. For this version, I wanted to see how much setup I could take out for someone filming a shot on their own at a range. The prototype uses the radar's measurements to add a trace to the video.
+
+<div class="phones">
+	<Figure max={19} eager src={range} alt="Phone screen with a cartoon golfer at a driving range, an orange line following the ball, and labels saying Rough, plus or minus 22 pixels, 1.5 seconds behind and Made up">
+		Filming a shot. The small picture at the top right is live, and the large one is 1.5 seconds behind.
+	</Figure>
+	<Figure max={19} src={look} alt="Clip editor with the same shot above four styles for the line: Broadcast, Clean white, Comet and Night">
+		Choosing a style for the line in the finished clip.
+	</Figure>
+	<Figure max={19} src={survey} alt="Dark plan with landmarks, stakes and a radar, and a line between two of them labeled 163.4 meters">
+		Measured points at a tee, for working out where the phone is.
+	</Figure>
+</div>
+
+I captured these screens in the iPhone simulator. Even the golfer is drawn in code.
+
+## Why the big picture runs 1.5 seconds behind
+
+The ball is already in the air when the first radar data arrives. I delay the main picture so the trace can catch up. A small live preview stays in the corner for aiming.
+
+## How close is the line to the ball?
+
+The app estimates the phone's position and direction from the ball, the bays and any surveyed points. I wanted to show how far off the trace might be. My first estimate was about three times too optimistic. The app now gives an estimate like “Rough, ±22 px” or one of 13 reasons it can't calculate one.
+
+**Counting one shot twice.** The live trace on one shot was off by 10 pixels. In the finished clip it was off by 162. When the app recalculated the camera position for export, it used the shot twice. I changed the calculation so it can't use a shot as its own starting estimate.
+
+**Checking the delay.** To make sure a frame uses only the data available at that moment, I wrote a test that deletes every later message. The earlier frames have to stay within a pixel of the originals.
+
+**A range on my desk.** I built a simulated range that hits its own shots and knows where the ball is in each frame. On that range, half the traces are within 2.6 pixels of the ball.
+
+## What I've been able to test
+
+So far I've only run the app in Apple's iPhone simulator. I replayed two real clips from November and saw typical gaps of 16 pixels on one and 6 on the other. I used those same clips during development. I still need new footage and a test on a phone with a live radar.
+
+The app has 779 tests of its own, plus 563 from the AR Tracing Studio engine.
