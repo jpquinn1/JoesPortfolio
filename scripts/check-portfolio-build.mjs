@@ -15,6 +15,13 @@ const files = new Set(
     .map((entry) => `${entry.parentPath}/${entry.name}`.replace(/\/+/g, '/').slice(dist.pathname.length)),
 );
 
+// Unlinked files in public/docs are still downloadable by their old URLs.
+assert.deepEqual(
+  [...files].filter((file) => /^docs\/.*r[eé]sum[eé].*\.(pdf|docx?)$/i.test(file)),
+  ['docs/Joe-Quinn-Resume.pdf'],
+  'Publish only the current résumé PDF in public/docs',
+);
+
 const cases = (await readdir(new URL('projects/', dist), { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map((entry) => `projects/${entry.name}`)
